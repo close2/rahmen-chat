@@ -22,6 +22,9 @@ import (
 	"github.com/close2/rahmen-chat/internal/prompt"
 )
 
+// defaultChatModel made the fewest mistakes in our comparison, see docs/plan.md.
+const defaultChatModel = "claude-opus-5-5"
+
 var ErrNotFound = errors.New("not found")
 
 type Store struct {
@@ -66,6 +69,61 @@ var migrations = []string{
 		created      INTEGER NOT NULL
 	) STRICT;
 	CREATE INDEX bot_teacher ON bot(teacher_id);`,
+
+	// Times in these tables are in milliseconds.
+	`ALTER TABLE teacher ADD COLUMN keep_months INTEGER NOT NULL DEFAULT 12;
+	UPDATE teacher SET chat_model = 'claude-opus-5-5' WHERE provider = 'anthropic' AND chat_model = 'claude-sonnet-5-5';
+	CREATE TABLE session (
+		id         INTEGER PRIMARY KEY,
+		teacher_id INTEGER NOT NULL REFERENCES teacher(id) ON DELETE CASCADE,
+		bot_id     INTEGER REFERENCES bot(id) ON DELETE SET NULL,
+		token      TEXT NOT NULL UNIQUE, -- in the students' link
+		name       TEXT NOT NULL,
+		bot        TEXT NOT NULL,        -- JSON copy of the bot at the start
+		avatar     TEXT REFERENCES image(id),
+		thumbnail  TEXT REFERENCES image(id),
+		questions  INTEGER NOT NULL,     -- "I have a question" button shown
+		open       INTEGER NOT NULL DEFAULT 1,
+		problem    TEXT NOT NULL DEFAULT '', -- kind of the last LLM failure
+		created    INTEGER NOT NULL
+	) STRICT;
+	CREATE INDEX session_teacher ON session(teacher_id);
+	CREATE INDEX session_bot ON session(bot_id);
+	CREATE TABLE participant (
+		id          INTEGER PRIMARY KEY,
+		session_id  INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,
+		secret      TEXT NOT NULL UNIQUE, -- in the student's cookie
+		name        TEXT NOT NULL,
+		started     INTEGER NOT NULL,
+		last_active INTEGER NOT NULL,
+		ended       INTEGER
+	) STRICT;
+	CREATE INDEX participant_session ON participant(session_id);
+	CREATE TABLE message (
+		id             INTEGER PRIMARY KEY,
+		participant_id INTEGER NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+		role           TEXT NOT NULL, -- "user" or "assistant"
+		text           TEXT NOT NULL,
+		created        INTEGER NOT NULL,
+		verdict        TEXT NOT NULL DEFAULT '', -- result of the check
+		model          TEXT NOT NULL DEFAULT '',
+		input          INTEGER NOT NULL DEFAULT 0,
+		cache_read     INTEGER NOT NULL DEFAULT 0,
+		cache_write    INTEGER NOT NULL DEFAULT 0,
+		output         INTEGER NOT NULL DEFAULT 0
+	) STRICT;
+	CREATE INDEX message_participant ON message(participant_id);
+	CREATE TABLE event (
+		id             INTEGER PRIMARY KEY,
+		participant_id INTEGER NOT NULL REFERENCES participant(id) ON DELETE CASCADE,
+		message_id     INTEGER REFERENCES message(id) ON DELETE CASCADE,
+		kind           TEXT NOT NULL, -- "question", "away", or a verdict
+		text           TEXT NOT NULL,
+		created        INTEGER NOT NULL,
+		done           INTEGER -- dismissed, answered, or back on the page
+	) STRICT;
+	CREATE INDEX event_participant ON event(participant_id);
+	CREATE INDEX event_message ON event(message_id);`,
 }
 
 // Open opens or creates the database in dir. masterKey has 32 bytes and
@@ -89,8 +147,11 @@ func Open(dir string, masterKey []byte) (*Store, error) {
 		return nil, err
 	}
 	f.Close()
+	// synchronous=normal does not wait for the disk at every change, which can
+	// take seconds on a busy machine. A power failure may cost the last few
+	// messages, but does not damage the database.
 	dsn := (&url.URL{Scheme: "file", Opaque: (&url.URL{Path: file}).EscapedPath()}).String() +
-		"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=journal_mode(wal)&_txlock=immediate"
+		"?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=secure_delete(1)&_pragma=journal_mode(wal)&_pragma=synchronous(normal)&_txlock=immediate"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		return nil, err
@@ -160,6 +221,7 @@ type Teacher struct {
 	HasKey     bool
 	ChatModel  string
 	CheckModel string
+	KeepMonths int // chats are deleted after this time without activity
 }
 
 // EnsureTeacher returns the teacher with this e-mail, creating it if needed.
@@ -168,14 +230,14 @@ func (s *Store) EnsureTeacher(ctx context.Context, email string) (Teacher, error
 	if email == "" {
 		return Teacher{}, errors.New("empty e-mail address")
 	}
-	const query = `SELECT id, email, provider, base_url, api_key IS NOT NULL, chat_model, check_model FROM teacher WHERE email = ?`
+	const query = `SELECT id, email, provider, base_url, api_key IS NOT NULL, chat_model, check_model, keep_months FROM teacher WHERE email = ?`
 	var t Teacher
 	scan := func() error {
-		return s.db.QueryRowContext(ctx, query, email).Scan(&t.ID, &t.Email, &t.Provider, &t.BaseURL, &t.HasKey, &t.ChatModel, &t.CheckModel)
+		return s.db.QueryRowContext(ctx, query, email).Scan(&t.ID, &t.Email, &t.Provider, &t.BaseURL, &t.HasKey, &t.ChatModel, &t.CheckModel, &t.KeepMonths)
 	}
 	err := scan()
 	if errors.Is(err, sql.ErrNoRows) {
-		if _, err := s.db.ExecContext(ctx, `INSERT INTO teacher (email, created) VALUES (?, ?) ON CONFLICT DO NOTHING`, email, time.Now().Unix()); err != nil {
+		if _, err := s.db.ExecContext(ctx, `INSERT INTO teacher (email, chat_model, created) VALUES (?, ?, ?) ON CONFLICT DO NOTHING`, email, defaultChatModel, time.Now().Unix()); err != nil {
 			return t, err
 		}
 		err = scan()
@@ -311,10 +373,10 @@ func (s *Store) DeleteBot(ctx context.Context, teacherID, id int64) error {
 	})
 }
 
-// dropUnusedImages must be extended when other tables refer to images.
 func dropUnusedImages(ctx context.Context, tx *sql.Tx, teacherID int64) error {
 	_, err := tx.ExecContext(ctx, `DELETE FROM image WHERE teacher_id = ?1 AND NOT EXISTS
-		(SELECT 1 FROM bot WHERE bot.teacher_id = ?1 AND image.id IN (bot.avatar, bot.thumbnail))`, teacherID)
+		(SELECT 1 FROM bot WHERE bot.teacher_id = ?1 AND image.id IN (bot.avatar, bot.thumbnail))
+		AND NOT EXISTS (SELECT 1 FROM session WHERE session.teacher_id = ?1 AND image.id IN (session.avatar, session.thumbnail))`, teacherID)
 	return err
 }
 

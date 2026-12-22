@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/close2/rahmen-chat/internal/access"
@@ -21,17 +22,26 @@ import (
 )
 
 type fakeLLM struct {
-	got llm.Request
-	err error
+	mu      sync.Mutex
+	got     llm.Request
+	calls   int
+	err     error
+	verdict string
 }
 
 func (f *fakeLLM) Stream(_ context.Context, r llm.Request, onText func(string) error) (llm.Result, error) {
+	if r.Schema != nil { // the check of a student message
+		return llm.Result{Text: `{"reason":"Injure","verdict":"` + f.verdict + `"}`}, nil
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.got = r
+	f.calls++
 	if f.err == nil && onText != nil {
 		onText("Guten ")
 		onText("Tag\n\nDu")
 	}
-	return llm.Result{}, f.err
+	return llm.Result{Text: "Guten Tag\n\nDu"}, f.err
 }
 
 func setup(t *testing.T) (*httptest.Server, *Server, *fakeLLM) {
@@ -94,7 +104,7 @@ func saveKey(t *testing.T, base string) {
 func TestPages(t *testing.T) {
 	srv, _, _ := setup(t)
 	for path, want := range map[string]int{
-		"/": 200, "/?q=tell&sort=title": 200, "/bots/new": 200, "/bots/1/edit": 200, "/bots/2/edit": 404, "/bots/x/edit": 404, "/settings": 200,
+		"/": 200, "/?q=tell&sort=title": 200, "/bots/new": 200, "/bots/1/edit": 200, "/bots/2/edit": 404, "/bots/x/edit": 404, "/settings": 200, "/sessions": 200, "/bots/1/launch": 200, "/bots/2/launch": 404, "/sessions/1": 404, "/s/none": 404,
 		"/images/none": 404, "/healthz": 200, "/static/chat.js": 200, "/nothing": 404,
 	} {
 		code, body := do(t, "GET", srv.URL+path, "", "")
@@ -258,6 +268,7 @@ func TestHosts(t *testing.T) {
 		{"prof.example.org", "/static/style.css", 200},
 		{"chat.example.org", "/", 404},
 		{"chat.example.org", "/settings", 404},
+		{"chat.example.org", "/sessions", 404},
 		{"chat.example.org", "/bots/1/edit", 404},
 		{"localhost", "/", 421},
 		{"evil.example", "/", 421},

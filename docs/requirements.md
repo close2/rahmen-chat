@@ -39,7 +39,7 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 - [x] **T3 Bot editor**: create, edit, duplicate, delete (with confirmation).
       Fields as listed above, with much higher length limits
 - [x] **T4 Images**: upload avatar and thumbnail (JPEG, PNG)
-- [ ] **T5 Bot list**: search, sort, session and student counts
+- [x] **T5 Bot list**: search, sort, session and student counts
 - [x] **T6 LLM layer**: Claude plus any OpenAI-compatible provider; streaming;
       errors shown in plain language
 - [x] **T33 Own API key per teacher**: provider, key and model in the settings, with
@@ -48,32 +48,32 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 - [x] **T7 Prompt builder**: turns the bot fields into a system prompt; covers the
       five recurring rules
 - [x] **T8 Preview chat**: test unsaved changes in the editor; reset
-- [ ] **T9 Sessions**: launch from a bot, optionally overriding level, rules,
+- [x] **T9 Sessions**: launch from a bot, optionally overriding level, rules,
       student instructions and welcome message; rename, duplicate, close, reopen,
       delete. Later bot edits do not change a running session
-- [ ] **T10 Invite**: unguessable link, copy button, QR code
-- [ ] **T11 Student join**: no account, enter a name, start. Works on phones
-- [ ] **T12 Student chat**: streaming replies, instructions panel, survives a page
+- [x] **T10 Invite**: unguessable link, copy button, QR code
+- [x] **T11 Student join**: no account, enter a name, start. Works on phones
+- [x] **T12 Student chat**: streaming replies, instructions panel, survives a page
       reload, "End session"
-- [ ] **T13 Teacher view**: students in a session with status, duration and last
+- [x] **T13 Teacher view**: students in a session with status, duration and last
       activity; full transcript, also for chats still in progress
-- [ ] **T25 Live view**: the session page updates by itself; open any chat and
+- [x] **T25 Live view**: the session page updates by itself; open any chat and
       follow it as it is written. Students needing attention are listed first
-- [ ] **T26 Flags**: messages that are nonsense, off topic, insulting or worrying
+- [x] **T26 Flags**: messages that are nonsense, off topic, insulting or worrying
       (for example signs of distress) mark the student right away. Weak German
       must not be flagged. The teacher can dismiss a flag
-- [ ] **T27 "I have a question" button**: the student calls the teacher, optionally
+- [x] **T27 "I have a question" button**: the student calls the teacher, optionally
       with a short text; the teacher sees it in the live view and marks it as done.
       Can be switched off per session, for example for homework
-- [ ] **T32 Left the page**: when the student's chat is no longer in the foreground,
+- [x] **T32 Left the page**: when the student's chat is no longer in the foreground,
       the live view shows it, and the transcript records when and for how long.
       An indicator, not a notification. The student pages do not mention it
 - [ ] **T14 Read aloud**: play button on each AI message, German voice chosen per bot
 - [ ] **T15 French interface** for teacher and students (Mizou showed the student
       pages in English), built so that other languages can be added
-- [ ] **T16 Abuse and cost limits**: per-student message limit and rate limit,
+- [x] **T16 Abuse and cost limits**: per-student message limit and rate limit,
       message length limit, session participant limit, token usage recorded
-- [ ] **T17 Privacy**: names never sent to the LLM, deletion of a student or a
+- [x] **T17 Privacy**: names never sent to the LLM, deletion of a student or a
       session, automatic deletion after a configurable period. The join page says
       that the teacher can read the chat, also live
 - [x] **T18 Move the four bots over** (all settings, instructions, images) and use

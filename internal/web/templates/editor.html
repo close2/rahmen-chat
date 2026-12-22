@@ -3,7 +3,7 @@
 {{$l := .Limits}}
 <div class="pagehead">
   <h1>{{t .Title}}</h1>
-  <div class="actions"><span id="unsaved" class="muted" hidden>{{t "editor.unsaved"}}</span><button form="bot">{{t "editor.save"}}</button></div>
+  <div class="actions">{{if .Bot.ID}}<a href="/bots/{{.Bot.ID}}/launch">{{t "bots.launch"}}</a>{{end}}<span id="unsaved" class="muted" hidden>{{t "editor.unsaved"}}</span><button form="bot">{{t "editor.save"}}</button></div>
 </div>
 {{if .Problem}}<p class="notice bad" role="alert">{{t .Problem}}</p>{{end}}
 <div class="editor">

@@ -1,0 +1,2 @@
+{{define "main"}}<div class="narrow"><h1>{{t .Title}}</h1><p>{{t .Key}}</p>
+{{if .Again}}<form method="post" action="/s/{{.Session.Token}}/leave"><button class="quiet">{{t "student.again"}}</button></form>{{end}}</div>{{end}}

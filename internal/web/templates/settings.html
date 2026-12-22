@@ -21,5 +21,11 @@
   <div class="actions"><button>{{t "settings.save"}}</button></div>
 </form>
 {{if .Teacher.HasKey}}<form method="post" action="/settings/test"><button class="quiet">{{t "settings.test"}}</button></form>{{end}}
+<h2 class="section">{{t "settings.keep_title"}}</h2>
+<p class="muted">{{t "settings.keep_hint"}}</p>
+<form method="post" action="/settings/keep" class="actions">
+  <select name="months" aria-label="{{t "settings.keep_title"}}">{{range .KeepChoices}}<option value="{{.}}"{{if eq . $.Teacher.KeepMonths}} selected{{end}}>{{.}} {{t "settings.months"}}</option>{{end}}</select>
+  <button>{{t "settings.save"}}</button>
+</form>
 </div>
 {{end}}

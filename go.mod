@@ -2,7 +2,10 @@ module github.com/close2/rahmen-chat
 
 go 1.27.5
 
-require modernc.org/sqlite v1.64.0
+require (
+	modernc.org/sqlite v1.64.0
+	rsc.io/qr v0.2.0
+)
 
 require (
 	github.com/dustin/go-humanize v1.1.0 // indirect

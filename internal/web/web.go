@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -58,10 +59,16 @@ type Server struct {
 	pages map[string]*template.Template
 	// newClient is replaced in tests.
 	newClient func(t store.Teacher, key string) llm.Client
+
+	live    hub
+	turns   turns
+	running sync.WaitGroup // work that continues after a request
+	stop    chan struct{}  // closed when the program stops
+	stopped sync.Once
 }
 
 func New(cfg Config, st *store.Store) (*Server, error) {
-	s := &Server{cfg: cfg, store: st, pages: map[string]*template.Template{}, newClient: newClient}
+	s := &Server{cfg: cfg, store: st, pages: map[string]*template.Template{}, newClient: newClient, stop: make(chan struct{})}
 	data, err := files.ReadFile("fr.json")
 	if err != nil {
 		return nil, err
@@ -69,8 +76,14 @@ func New(cfg Config, st *store.Store) (*Server, error) {
 	if err := json.Unmarshal(data, &s.texts); err != nil {
 		return nil, fmt.Errorf("fr.json: %w", err)
 	}
-	for _, name := range []string{"bots", "editor", "settings", "error", "student"} {
-		t, err := template.New("layout.html").Funcs(template.FuncMap{"t": s.text, "logout": func() bool { return s.cfg.DevTeacher == "" }}).
+	for _, name := range []string{"bots", "editor", "settings", "launch", "sessions", "session", "error", "join", "talk", "message"} {
+		t, err := template.New("layout.html").Funcs(template.FuncMap{
+			"t": s.text, "logout": func() bool { return s.cfg.DevTeacher == "" },
+			"when": when, "clock": clock, "length": s.length,
+			"args": func(session, student int64, e any) map[string]any {
+				return map[string]any{"Session": session, "Student": student, "Event": e}
+			},
+		}).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, err
@@ -107,12 +120,20 @@ func (s *Server) Handler() http.Handler {
 	students := http.NewServeMux()
 	students.Handle("GET /static/", serveStatic)
 	students.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		if err := s.render(w, http.StatusNotFound, "student", map[string]any{"Title": "student.title"}); err != nil {
-			slog.Error("student page", "err", err)
-		}
+		s.say(w, http.StatusNotFound, "student.need_link")
 	})
+	students.HandleFunc("GET /s/{token}", s.student(s.showStudent))
+	students.HandleFunc("GET /s/{token}/images/{id}", s.student(s.showStudentImage))
+	students.HandleFunc("POST /s/{token}/join", s.student(s.join))
+	students.HandleFunc("POST /s/{token}/message", s.student(s.message))
+	students.HandleFunc("POST /s/{token}/question", s.student(s.question))
+	students.HandleFunc("POST /s/{token}/state", s.student(s.state))
+	students.HandleFunc("POST /s/{token}/end", s.student(s.end))
+	students.HandleFunc("POST /s/{token}/leave", s.student(s.leave))
 	byHost := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case s.cfg.DevTeacher != "" && isLocal(r.Host) && strings.HasPrefix(r.URL.Path, "/s/"):
+			students.ServeHTTP(w, r)
 		case s.cfg.DevTeacher != "" && isLocal(r.Host), s.cfg.DevTeacher == "" && sameHost(r.Host, s.cfg.TeacherHost):
 			mux.ServeHTTP(w, r)
 		case s.cfg.DevTeacher == "" && sameHost(r.Host, s.cfg.StudentHost):
@@ -130,6 +151,20 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /bots/{id}/delete", s.teacher(s.deleteBot))
 	mux.HandleFunc("POST /preview", s.teacher(s.preview))
 	mux.HandleFunc("GET /images/{id}", s.teacher(s.showImage))
+	mux.HandleFunc("GET /bots/{id}/launch", s.teacher(s.launch))
+	mux.HandleFunc("POST /bots/{id}/launch", s.teacher(s.createSession))
+	mux.HandleFunc("GET /sessions", s.teacher(s.showSessions))
+	mux.HandleFunc("GET /sessions/{id}", s.teacher(s.showSession))
+	mux.HandleFunc("GET /sessions/{id}/qr.svg", s.teacher(s.showQR))
+	mux.HandleFunc("GET /sessions/{id}/changes", s.teacher(s.changes))
+	mux.HandleFunc("POST /sessions/{id}/rename", s.teacher(s.renameSession))
+	mux.HandleFunc("POST /sessions/{id}/open", s.teacher(s.openSession))
+	mux.HandleFunc("POST /sessions/{id}/close", s.teacher(s.closeSession))
+	mux.HandleFunc("POST /sessions/{id}/duplicate", s.teacher(s.duplicateSession))
+	mux.HandleFunc("POST /sessions/{id}/delete", s.teacher(s.deleteSession))
+	mux.HandleFunc("POST /sessions/{id}/students/{student}/delete", s.teacher(s.deleteStudent))
+	mux.HandleFunc("POST /sessions/{id}/events/{event}/done", s.teacher(s.closeEvent))
+	mux.HandleFunc("POST /settings/keep", s.teacher(s.saveKeep))
 	mux.HandleFunc("GET /settings", s.teacher(s.showSettings))
 	mux.HandleFunc("POST /settings", s.teacher(s.saveSettings))
 	mux.HandleFunc("POST /settings/test", s.teacher(s.testSettings))
@@ -150,6 +185,7 @@ func (s *Server) Handler() http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
+		h.Set("X-Robots-Tag", "noindex")
 		outer.ServeHTTP(w, r)
 	})
 }
@@ -236,7 +272,11 @@ func (s *Server) bot(r *http.Request, t store.Teacher) (store.Bot, error) {
 }
 
 func (s *Server) showImage(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
-	img, err := s.store.Image(r.Context(), t.ID, r.PathValue("id"))
+	return s.sendImage(w, r, t.ID, r.PathValue("id"))
+}
+
+func (s *Server) sendImage(w http.ResponseWriter, r *http.Request, teacherID int64, id string) error {
+	img, err := s.store.Image(r.Context(), teacherID, id)
 	if err != nil {
 		return err
 	}
@@ -265,6 +305,12 @@ func (s *Server) reply(w http.ResponseWriter, r *http.Request, t store.Teacher, 
 	}
 	return send("done", "")
 }
+
+// Stop ends the live connections, so that the server can shut down.
+func (s *Server) Stop() { s.stopped.Do(func() { close(s.stop) }) }
+
+// Wait returns when background work, such as checking messages, is finished.
+func (s *Server) Wait() { s.running.Wait() }
 
 func validConversation(messages []llm.Message) bool {
 	if len(messages)%2 == 0 || len(messages) > maxMessages {
@@ -312,6 +358,8 @@ func startEvents(w http.ResponseWriter) func(event, data string) error {
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("X-Accel-Buffering", "no")
 	rc := http.NewResponseController(w)
+	// The server's time limit for reading a request must not end a long stream.
+	rc.SetReadDeadline(time.Time{})
 	return func(event, data string) error {
 		encoded, err := json.Marshal(data)
 		if err != nil {
@@ -329,7 +377,7 @@ func (s *Server) showSettings(w http.ResponseWriter, r *http.Request, t store.Te
 }
 
 func (s *Server) settingsPage(w http.ResponseWriter, status int, t store.Teacher, notice string, ok bool) error {
-	return s.render(w, status, "settings", map[string]any{"Title": "settings.title", "Teacher": t, "Notice": notice, "OK": ok, "Hosts": s.cfg.AllowedLLMHosts})
+	return s.render(w, status, "settings", map[string]any{"Title": "settings.title", "Teacher": t, "Notice": notice, "OK": ok, "Hosts": s.cfg.AllowedLLMHosts, "KeepChoices": keepChoices})
 }
 
 func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
@@ -360,6 +408,21 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request, t store.Te
 	if err != nil {
 		return err
 	}
+	return s.settingsPage(w, http.StatusOK, t, s.texts["settings.saved"], true)
+}
+
+var keepChoices = []int{1, 3, 6, 12, 24, 36}
+
+func (s *Server) saveKeep(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<10)
+	months, err := strconv.Atoi(r.PostFormValue("months"))
+	if err != nil || !slices.Contains(keepChoices, months) {
+		return errBadRequest
+	}
+	if err := s.store.SetKeepMonths(r.Context(), t.ID, months); err != nil {
+		return err
+	}
+	t.KeepMonths = months
 	return s.settingsPage(w, http.StatusOK, t, s.texts["settings.saved"], true)
 }
 

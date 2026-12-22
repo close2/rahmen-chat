@@ -38,7 +38,8 @@ input, select, textarea { font: inherit; width: 100%; padding: .6rem .75rem; bor
 .bots li { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .bots li:hover { border-color: var(--accent); }
 .bots a { flex: 1; display: flex; gap: 1rem; padding: 1rem; border-radius: var(--radius); color: inherit; text-decoration: none; }
-.botactions { display: flex; gap: 1.25rem; padding: 0 1rem .75rem 8rem; }
+.bots .botactions a { flex: none; padding: .25rem 0; font-weight: 600; color: var(--accent); text-decoration: underline; }
+.botactions { flex-wrap: wrap; align-items: center; display: flex; gap: 1.25rem; padding: 0 1rem .75rem 8rem; }
 .bots img, .noimage { flex: none; width: 6rem; height: 6rem; border-radius: 8px; object-fit: cover; background: var(--line); }
 .bots p { margin: 0 0 .25rem; }
 
@@ -86,3 +87,54 @@ article.waiting p::after { content: "…"; animation: wait 1.2s infinite; }
   .editor > .chat { position: static; height: 80dvh; }
   .botactions { padding-left: 1rem; }
 }
+
+.section { margin-top: 2rem; }
+.badge { display: inline-block; padding: .05rem .5rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; background: var(--line); white-space: nowrap; }
+.badge.alert { background: var(--accent); color: #fff; }
+.badge.warn { background: #fde9c8; color: #713f12; }
+.badge.good { background: var(--good-soft); color: var(--good); }
+
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li + li { border-top: 1px solid var(--line); }
+.rows a { display: block; padding: .75rem 1rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.rows a:hover, .rows a[aria-current] { background: var(--accent-soft); }
+.rows small { display: block; }
+.empty { padding: 1rem; margin: 0; }
+
+.session { display: grid; grid-template-columns: minmax(0, 20rem) minmax(0, 1fr); gap: 1rem; align-items: start; margin-top: 1rem; }
+.session .chat { position: sticky; top: 1rem; height: calc(100dvh - 2rem); }
+.session h2 { padding: .85rem 1rem 0; }
+.session .chathead h2 { padding: 0; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; }
+.invite img { width: 8rem; height: 8rem; display: block; }
+.invite > div { flex: 1 1 16rem; min-width: 0; }
+.invite .actions input { flex: 1; min-width: 0; }
+.manage { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-top: .75rem; }
+.manage form { display: flex; gap: .5rem; }
+details summary { cursor: pointer; color: var(--muted); }
+.mark { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: 0 0 1.1rem; font-size: .9rem; color: var(--muted); }
+.mark.open { padding: .5rem .9rem; border-radius: 8px; background: #fef6e7; color: #713f12; }
+.mark button { padding: .1rem 0; }
+article time { font-size: .8rem; color: var(--muted); font-weight: 400; }
+
+.talk { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 1rem; align-items: stretch; height: calc(100dvh - 7rem); min-height: 22rem; }
+.talk aside { padding: 1rem; overflow-y: auto; }
+.talk aside h1 { font-size: 1.15rem; margin-bottom: .5rem; }
+.talk aside p { white-space: pre-wrap; }
+.talk .chathead { padding-bottom: .75rem; flex-wrap: wrap; gap: .5rem 1rem; }
+.ask { padding: .5rem 1rem; border-top: 1px solid var(--line); }
+.ask form { display: flex; gap: .5rem; margin-top: .5rem; }
+.joinimage { width: 8rem; height: 8rem; object-fit: cover; border-radius: var(--radius); }
+
+@media (max-width: 52rem) {
+  .session { grid-template-columns: minmax(0, 1fr); }
+  .session .chat { position: static; height: 80dvh; }
+  .session .chat:not(:has(#log)) { height: auto; }
+  .talk { display: flex; flex-direction: column; gap: .6rem; height: calc(100dvh - 5.75rem); }
+  .talk .chathead { flex-wrap: nowrap; padding: .5rem 1rem; }
+  .talk .chathead button.quiet { padding: .35rem .8rem; }
+  .talk .chat { flex: 1; }
+  .talk aside { flex: none; max-height: 30dvh; padding: .6rem 1rem; }
+  .talk aside h1 { font-size: 1rem; margin: 0; }
+}
+.check input { width: auto; }

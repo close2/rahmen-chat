@@ -1,0 +1,13 @@
+{{define "main"}}
+<h1>{{t "sessions.title"}}</h1>
+{{if .Sessions}}
+<ul class="rows card">
+  {{range .Sessions}}
+  <li><a href="/sessions/{{.ID}}"><b>{{.Name}}</b>
+    {{if .Attention}}<span class="badge alert">{{t "session.attention"}} {{.Attention}}</span>{{end}}
+    {{if .Open}}<span class="badge good">{{t "session.is_open"}}</span>{{else}}<span class="badge">{{t "session.is_closed"}}</span>{{end}}
+    <small>{{.Bot.Title}} · {{when .Created}} · {{t "bots.students"}} {{.Students}}</small></a></li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{t "sessions.empty"}}</p>{{end}}
+{{end}}

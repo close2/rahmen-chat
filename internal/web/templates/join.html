@@ -1,0 +1,13 @@
+{{define "main"}}{{with .Session}}
+<div class="narrow">
+{{if .Bot.Thumbnail}}<p><img class="joinimage" src="/s/{{.Token}}/images/{{.Bot.Thumbnail}}" alt=""></p>{{end}}
+<h1>{{.Bot.Title}}</h1>
+{{if .Bot.Description}}<p>{{.Bot.Description}}</p>{{end}}
+<form method="post" action="/s/{{.Token}}/join" class="fields">
+  <label>{{t "student.name"}} <input name="name" maxlength="{{$.MaxName}}" required autofocus autocomplete="off">
+    <small>{{t "student.name_hint"}}</small></label>
+  <p class="muted">{{t "student.notice"}}</p>
+  <div class="actions"><button>{{t "student.start"}}</button></div>
+</form>
+</div>
+{{end}}{{end}}

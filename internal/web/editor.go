@@ -33,6 +33,10 @@ func (s *Server) showBots(w http.ResponseWriter, r *http.Request, t store.Teache
 	if err != nil {
 		return err
 	}
+	counts, err := s.store.BotCounts(r.Context(), t.ID)
+	if err != nil {
+		return err
+	}
 	total := len(bots)
 	query, sort := strings.TrimSpace(r.FormValue("q")), r.FormValue("sort")
 	if query != "" {
@@ -46,7 +50,7 @@ func (s *Server) showBots(w http.ResponseWriter, r *http.Request, t store.Teache
 			return strings.Compare(strings.ToLower(a.Title), strings.ToLower(b.Title))
 		})
 	}
-	return s.render(w, http.StatusOK, "bots", map[string]any{"Title": "bots.title", "Teacher": t, "Bots": bots, "Total": total, "Query": query, "Sort": sort})
+	return s.render(w, http.StatusOK, "bots", map[string]any{"Title": "bots.title", "Teacher": t, "Bots": bots, "Counts": counts, "Total": total, "Query": query, "Sort": sort})
 }
 
 func (s *Server) newBot(w http.ResponseWriter, r *http.Request, t store.Teacher) error {

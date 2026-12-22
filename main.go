@@ -22,6 +22,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	_ "time/tzdata" // for TZ on systems without time zone files
 
 	"github.com/close2/rahmen-chat/internal/access"
 	"github.com/close2/rahmen-chat/internal/store"
@@ -95,6 +96,17 @@ func required(name string) (string, error) {
 }
 
 func serve(ctx context.Context, st *store.Store) error {
+	// The times on the teachers' pages.
+	zone := os.Getenv("TZ")
+	if zone == "" {
+		zone = "Europe/Paris"
+	}
+	local, err := time.LoadLocation(zone)
+	if err != nil {
+		return fmt.Errorf("TZ: %w", err)
+	}
+	time.Local = local
+
 	addr, err := required("LISTEN_ADDR")
 	if err != nil {
 		return err
@@ -139,6 +151,8 @@ func serve(ctx context.Context, st *store.Store) error {
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
 	}
+	srv.RegisterOnShutdown(site.Stop)
+	go cleanUp(ctx, st)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
 	slog.Info("running", "address", ln.Addr().String())
@@ -154,7 +168,24 @@ func serve(ctx context.Context, st *store.Store) error {
 	if err := srv.Shutdown(wait); err != nil {
 		return srv.Close()
 	}
+	site.Wait()
 	return nil
+}
+
+// cleanUp deletes chats that have passed their teacher's retention period.
+func cleanUp(ctx context.Context, st *store.Store) {
+	for {
+		if n, err := st.DeleteExpired(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			slog.Error("deleting old chats", "err", err)
+		} else if n > 0 {
+			slog.Info("old chats deleted", "count", n)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(12 * time.Hour):
+		}
+	}
 }
 
 func importBots(ctx context.Context, st *store.Store, file, email string) error {

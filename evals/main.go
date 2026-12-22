@@ -2,7 +2,9 @@
 // model judge whether the replies follow the teacher's rules.
 //
 //	go run ./evals -key-file KEY -models claude-haiku-5-5:low,claude-sonnet-5-5:low
+//	go run ./evals -key-file KEY -models claude-haiku-5-5 -checks evals/checks.json
 //
+// The second form tests the check that watches the students' messages.
 // It costs money. It stops starting new conversations once -budget is reached.
 package main
 
@@ -92,6 +94,7 @@ func main() {
 	runs := flag.Int("runs", 1, "how often to play each conversation")
 	budget := flag.Float64("budget", 3, "stop after about this many dollars")
 	out := flag.String("out", "", "file for the full transcripts (default evals/results/TIME.json)")
+	checks := flag.String("checks", "", "test the message check with this file instead")
 	flag.Parse()
 
 	key, err := os.ReadFile(*keyFile)
@@ -113,6 +116,13 @@ func main() {
 	}
 
 	m := &meter{budget: *budget}
+	if *checks != "" {
+		for _, spec := range strings.Split(*models, ",") {
+			model, _, _ := strings.Cut(spec, ":")
+			runChecks(client, m, model, *checks, bots, *runs)
+		}
+		return
+	}
 	var results []conversation
 	var mu sync.Mutex
 	var wg sync.WaitGroup
