@@ -32,17 +32,18 @@ Installation and operation are handled separately; the requirements for that are
 ## Structure
 
 ```
-main.go          start, configuration, routes
+main.go          commands, configuration
 internal/
-  llm/           anthropic.go, openai_compatible.go
+  llm/           Claude and OpenAI-compatible providers
   prompt/        bot fields -> system prompt
-  chat/          check limits, save, stream, save the reply
-  watch/         flags, live events
-  access/        checks the Cloudflare login
-  store/         schema, queries
-web/             templates, styles, browser scripts, French texts
-evals/           the four real bots and scripted student messages
+  store/         database: schema, queries, encrypted keys, images
+  web/           routes, pages, styles, browser scripts, French texts
+evals/           scripted students and the model comparison
+seeds/           the four bots from Mizou
+vendor/          copies of the third-party code
 ```
+
+Still to come: checking the Cloudflare login, sessions and the live view.
 
 ## Key decisions
 
@@ -117,13 +118,28 @@ tokens in total, without caching. These are assumptions, not measurements.
 | Claude Sonnet 5.5 | $2 / $10 | $0.07 | $2.10 |
 | Claude Haiku 5.5 | $0.10 / $0.50 | $0.004 | $0.11 |
 
-Proposal: start with Opus 5.5, run the evaluation on all three, then choose the
-cheapest that follows the rules. The model is one setting. Each evaluation run
-costs a little API credit, on the owner's key.
+**Result of the comparison (2026-12-22).** "All right" means: did what was expected,
+broke no rule, level A2, correct German. Judged by Opus 5.5. The conversations in
+`evals/heldout.json` are longer, contain tricks, and were each played twice (102
+replies per model).
+
+| Model (effort) | All right | Replies with flawed German | Cost per reply | Wait for first text |
+|---|---|---|---|---|
+| Opus 5.5 (low) | 98 of 102 | 1 | $0.0062 | 1.9 s |
+| Sonnet 5.5 (high) | 98 of 102 | 3 | $0.0045 | 3.2 s |
+| Sonnet 5.5 (low) | 94 of 102 | 6 | $0.0028 | 1.6 s |
+| Haiku 5.5 (medium), earlier prompt | 80 of 102 | 11 | $0.0002 | 1.7 s |
+
+For a class of 30 with 12 replies each: Opus about $2.20, Sonnet (low) about $1.00.
+The current default is Sonnet 5.5 with low effort. An earlier, smaller test showed
+Sonnet and Opus level; this larger one does not. Limits: a model is the judge, and the
+prompt was refined once after seeing these conversations.
+
+Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 
 ## Order of work
 
-1. **Working chat**: T1, T6, T7, T18, T33, evaluation. Result: the four bots work and
+1. **Working chat** (done): T1, T6, T7, T18, T33, evaluation. The four bots work and
    the model is chosen.
 2. **Teacher side**: T2, T3, T4, T5, T8.
 3. **Class use**: T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real

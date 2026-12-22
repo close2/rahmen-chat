@@ -1,0 +1,16 @@
+{{define "main"}}
+<h1>{{t "bots.title"}}</h1>
+{{if not .Teacher.HasKey}}<p class="notice bad">{{t "bots.key_missing"}} <a href="/settings">{{t "nav.settings"}}</a></p>{{end}}
+{{if .Bots}}
+<ul class="bots">
+  {{range .Bots}}
+  <li>
+    <a href="/bots/{{.ID}}">
+      {{if .Thumbnail}}<img src="/images/{{.Thumbnail}}" alt="">{{else}}<span class="noimage"></span>{{end}}
+      <div><h2>{{.Title}}</h2><p class="muted">{{.Level}}{{if and .Level .Subject}} · {{end}}{{.Subject}}</p><p>{{.Description}}</p></div>
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{else}}<p class="muted">{{t "bots.empty"}}</p>{{end}}
+{{end}}

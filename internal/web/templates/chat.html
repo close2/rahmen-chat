@@ -1,0 +1,25 @@
+{{define "head"}}<script src="/static/chat.js" defer></script>{{end}}
+{{define "main"}}
+<div class="chathead">
+  <div><a href="/">‹ {{t "chat.back"}}</a><h1>{{.Bot.Title}}</h1></div>
+  <button id="reset" class="quiet">{{t "chat.reset"}}</button>
+</div>
+<div class="chat" id="chat" data-url="/bots/{{.Bot.ID}}/chat" data-failed="{{t "chat.failed"}}" data-name="{{.Bot.AIName}}" data-you="{{t "chat.you"}}" data-avatar="{{if .Bot.Avatar}}/images/{{.Bot.Avatar}}{{end}}">
+  <aside>
+    {{if .Bot.Thumbnail}}<img src="/images/{{.Bot.Thumbnail}}" alt="">{{end}}
+    <h2>{{t "chat.instructions"}}</h2>
+    <p>{{.Bot.Description}}</p>
+    <p class="muted">{{t "chat.preview_note"}}</p>
+  </aside>
+  <section>
+    <div id="log" role="log" aria-live="polite">
+      {{if .Bot.Welcome}}<article class="ai">{{if .Bot.Avatar}}<img src="/images/{{.Bot.Avatar}}" alt="">{{end}}<div><b>{{.Bot.AIName}}</b><p>{{.Bot.Welcome}}</p></div></article>{{end}}
+    </div>
+    <p id="problem" class="notice bad" hidden><span></span> <button id="retry" class="quiet">{{t "chat.retry"}}</button></p>
+    <form id="form">
+      <textarea id="input" rows="1" maxlength="{{.MaxMessage}}" placeholder="{{t "chat.placeholder"}}" aria-label="{{t "chat.placeholder"}}" autocomplete="off" autofocus></textarea>
+      <button id="send">{{t "chat.send"}}</button>
+    </form>
+  </section>
+</div>
+{{end}}
