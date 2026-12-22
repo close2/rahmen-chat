@@ -1,0 +1,61 @@
+{{define "head"}}<script src="/static/chat.js" defer></script><script src="/static/editor.js" defer></script>{{end}}
+{{define "main"}}
+{{$l := .Limits}}
+<div class="pagehead">
+  <h1>{{t .Title}}</h1>
+  <div class="actions"><span id="unsaved" class="muted" hidden>{{t "editor.unsaved"}}</span><button form="bot">{{t "editor.save"}}</button></div>
+</div>
+{{if .Problem}}<p class="notice bad" role="alert">{{t .Problem}}</p>{{end}}
+<div class="editor">
+<form id="bot" class="fields card" method="post" enctype="multipart/form-data" action="/bots{{if .Bot.ID}}/{{.Bot.ID}}{{end}}">
+  <label>{{t "editor.name"}} <input name="title" value="{{.Bot.Title}}" maxlength="{{$l.title}}" required>
+    <small>{{t "editor.name_hint"}}</small></label>
+  <label>{{t "editor.instructions"}}
+    <textarea name="instructions" rows="7" maxlength="{{$l.instructions}}" required placeholder="{{t "editor.instructions_example"}}">
+{{.Bot.Instructions}}</textarea>
+    <small>{{t "editor.instructions_hint"}}</small></label>
+  <label>{{t "editor.rules"}}
+    <textarea name="rules" rows="9" maxlength="{{$l.rules}}" placeholder="{{t "editor.rules_example"}}">
+{{.Bot.Rules}}</textarea>
+    <small>{{t "editor.rules_hint"}}</small></label>
+  <div class="pair">
+    <label>{{t "editor.ai_name"}} <input name="ai_name" value="{{.Bot.AIName}}" maxlength="{{$l.ai_name}}" required></label>
+    <label>{{t "editor.voice"}}
+      <select name="voice">{{range .Voices}}<option value="{{.}}"{{if eq . $.Bot.Voice}} selected{{end}}>{{t (print "voice." .)}}</option>{{end}}</select></label>
+  </div>
+  <label>{{t "editor.welcome"}}
+    <textarea name="welcome" rows="2" maxlength="{{$l.welcome}}">
+{{.Bot.Welcome}}</textarea>
+    <small>{{t "editor.welcome_hint"}}</small></label>
+  <label>{{t "editor.description"}}
+    <textarea name="description" rows="3" maxlength="{{$l.description}}">
+{{.Bot.Description}}</textarea>
+    <small>{{t "editor.description_hint"}}</small></label>
+  <label>{{t "editor.language"}}
+    <select name="language">{{range .Languages}}<option value="{{.}}"{{if eq . $.Bot.Language}} selected{{end}}>{{t (print "lang." .)}}</option>{{end}}</select></label>
+  <div class="pair">
+    <label>{{t "editor.level"}} <input name="level" value="{{.Bot.Level}}" maxlength="{{$l.level}}" list="levels"></label>
+    <label>{{t "editor.subject"}} <input name="subject" value="{{.Bot.Subject}}" maxlength="{{$l.subject}}" list="subjects"></label>
+  </div>
+  <datalist id="levels">{{range .Levels}}<option>{{.}}</option>{{end}}</datalist>
+  <datalist id="subjects">{{range .Subjects}}<option>{{.}}</option>{{end}}</datalist>
+  <div class="pair">
+    <label>{{t "editor.avatar"}} <img class="current" id="avatar" src="{{if .Bot.Avatar}}/images/{{.Bot.Avatar}}{{else}}/static/person.svg{{end}}" alt="">
+      <input type="file" name="avatar" accept="image/jpeg,image/png" data-shows="avatar"></label>
+    <label>{{t "editor.thumbnail"}} <img class="current" id="thumbnail" src="{{if .Bot.Thumbnail}}/images/{{.Bot.Thumbnail}}{{else}}/static/picture.svg{{end}}" alt="">
+      <input type="file" name="thumbnail" accept="image/jpeg,image/png" data-shows="thumbnail"></label>
+  </div>
+  <small>{{t "editor.image_hint"}}</small>
+</form>
+<div class="card chat" id="chat" data-url="/preview" data-failed="{{t "chat.failed"}}" data-you="{{t "chat.you"}}">
+  <div class="chathead"><h2>{{t "chat.preview"}}</h2><button id="reset" class="quiet">{{t "chat.reset"}}</button></div>
+  <p class="muted note">{{t "chat.preview_note"}}</p>
+  <div id="log" role="log" aria-live="polite"></div>
+  <p id="problem" class="notice bad" hidden><span></span> <button id="retry" class="quiet">{{t "chat.retry"}}</button></p>
+  <form id="form">
+    <textarea id="input" rows="1" maxlength="{{.MaxMessage}}" placeholder="{{t "chat.placeholder"}}" aria-label="{{t "chat.placeholder"}}" autocomplete="off"></textarea>
+    <button id="send">{{t "chat.send"}}</button>
+  </form>
+</div>
+</div>
+{{end}}

@@ -6,8 +6,8 @@ Role-play chatbots for language classes. A teacher describes a bot, starts a ses
 and shares a link; students join with a name and chat. Works with Claude and any
 OpenAI-compatible provider.
 
-Status: in development. The four example bots can be tried locally; there is no
-login and there are no student sessions yet.
+Status: in development. Teachers can log in, edit their bots and try them out; there
+are no student sessions yet.
 
 ## Try it
 

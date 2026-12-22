@@ -23,6 +23,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/close2/rahmen-chat/internal/access"
 	"github.com/close2/rahmen-chat/internal/store"
 	"github.com/close2/rahmen-chat/internal/web"
 )
@@ -98,20 +99,30 @@ func serve(ctx context.Context, st *store.Store) error {
 	if err != nil {
 		return err
 	}
-	dev := os.Getenv("DEV_TEACHER_EMAIL")
-	if dev == "" {
-		return errors.New("DEV_TEACHER_EMAIL is not set; the Cloudflare login does not exist yet, so this version only runs locally")
+	cfg := web.Config{DevTeacher: os.Getenv("DEV_TEACHER_EMAIL")}
+	if cfg.DevTeacher == "" {
+		var team, audience string
+		for name, v := range map[string]*string{
+			"TEACHER_HOST": &cfg.TeacherHost, "STUDENT_HOST": &cfg.StudentHost,
+			"ACCESS_TEAM_DOMAIN": &team, "ACCESS_AUD": &audience,
+		} {
+			if *v, err = required(name); err != nil {
+				return err
+			}
+		}
+		if strings.EqualFold(cfg.TeacherHost, cfg.StudentHost) {
+			return errors.New("TEACHER_HOST and STUDENT_HOST must differ")
+		}
+		cfg.Access = access.New(team, audience)
 	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
-	if !ln.Addr().(*net.TCPAddr).IP.IsLoopback() {
+	if cfg.DevTeacher != "" && !ln.Addr().(*net.TCPAddr).IP.IsLoopback() {
 		ln.Close()
 		return errors.New("DEV_TEACHER_EMAIL switches off the login, so LISTEN_ADDR must be a local address such as 127.0.0.1:8080")
 	}
-
-	cfg := web.Config{DevTeacher: dev}
 	for _, h := range strings.Split(os.Getenv("ALLOWED_LLM_HOSTS"), ",") {
 		if h = strings.TrimSpace(h); h != "" {
 			cfg.AllowedLLMHosts = append(cfg.AllowedLLMHosts, h)
@@ -163,30 +174,32 @@ func importBots(ctx context.Context, st *store.Store, file, email string) error 
 	if err != nil {
 		return err
 	}
-	addImage := func(name string) (string, error) {
+	readImage := func(name string) (*store.Image, error) {
 		if name == "" {
-			return "", nil
+			return nil, nil
 		}
 		data, err := os.ReadFile(filepath.Join(filepath.Dir(file), "images", filepath.Base(name)))
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		kind := http.DetectContentType(data)
 		if kind != "image/png" && kind != "image/jpeg" {
-			return "", fmt.Errorf("%s is neither PNG nor JPEG", name)
+			return nil, fmt.Errorf("%s is neither PNG nor JPEG", name)
 		}
-		return st.AddImage(ctx, t.ID, store.Image{Type: kind, Data: data})
+		return &store.Image{Type: kind, Data: data}, nil
 	}
 	// The newest bot is listed first, so add them in reverse order.
 	for i := len(bots) - 1; i >= 0; i-- {
 		b := bots[i]
-		if b.Avatar, err = addImage(b.AvatarFile); err != nil {
+		avatar, err := readImage(b.AvatarFile)
+		if err != nil {
 			return err
 		}
-		if b.Thumbnail, err = addImage(b.ThumbnailFile); err != nil {
+		thumbnail, err := readImage(b.ThumbnailFile)
+		if err != nil {
 			return err
 		}
-		if _, err := st.AddBot(ctx, t.ID, b.Bot); err != nil {
+		if _, err := st.SaveBot(ctx, t.ID, b.Bot, avatar, thumbnail); err != nil {
 			return err
 		}
 		fmt.Println("added:", b.Title)

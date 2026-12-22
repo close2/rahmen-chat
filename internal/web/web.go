@@ -20,6 +20,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/close2/rahmen-chat/internal/access"
 	"github.com/close2/rahmen-chat/internal/llm"
 	"github.com/close2/rahmen-chat/internal/prompt"
 	"github.com/close2/rahmen-chat/internal/store"
@@ -36,8 +37,13 @@ const (
 )
 
 type Config struct {
-	// DevTeacher logs every visitor in as this teacher. Only for local use,
-	// until the Cloudflare login exists.
+	// TeacherHost and StudentHost are the public host names. The teacher
+	// pages exist only on the first, protected by Access.
+	TeacherHost string
+	StudentHost string
+	Access      *access.Verifier
+	// DevTeacher, if set, replaces all of the above: every visitor on this
+	// machine is logged in as this teacher.
 	DevTeacher string
 	// AllowedLLMHosts are the servers teachers may enter for
 	// OpenAI-compatible providers, as host or host:port. A leading "http://"
@@ -63,8 +69,8 @@ func New(cfg Config, st *store.Store) (*Server, error) {
 	if err := json.Unmarshal(data, &s.texts); err != nil {
 		return nil, fmt.Errorf("fr.json: %w", err)
 	}
-	for _, name := range []string{"bots", "chat", "settings", "error"} {
-		t, err := template.New("layout.html").Funcs(template.FuncMap{"t": s.text}).
+	for _, name := range []string{"bots", "editor", "settings", "error", "student"} {
+		t, err := template.New("layout.html").Funcs(template.FuncMap{"t": s.text, "logout": func() bool { return s.cfg.DevTeacher == "" }}).
 			ParseFS(files, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return nil, err
@@ -93,10 +99,36 @@ func (s *Server) text(key string) (string, error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(files, "static")
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	serveStatic := http.StripPrefix("/static/", http.FileServerFS(static))
+	mux.Handle("GET /static/", serveStatic)
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, http.StatusNotFound, "error.notfound") })
+
+	// The student host has its own routes, so teacher pages cannot leak there.
+	students := http.NewServeMux()
+	students.Handle("GET /static/", serveStatic)
+	students.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.render(w, http.StatusNotFound, "student", map[string]any{"Title": "student.title"}); err != nil {
+			slog.Error("student page", "err", err)
+		}
+	})
+	byHost := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case s.cfg.DevTeacher != "" && isLocal(r.Host), s.cfg.DevTeacher == "" && sameHost(r.Host, s.cfg.TeacherHost):
+			mux.ServeHTTP(w, r)
+		case s.cfg.DevTeacher == "" && sameHost(r.Host, s.cfg.StudentHost):
+			students.ServeHTTP(w, r)
+		default:
+			http.Error(w, "unknown host name", http.StatusMisdirectedRequest)
+		}
+	})
 	mux.HandleFunc("GET /{$}", s.teacher(s.showBots))
-	mux.HandleFunc("GET /bots/{id}", s.teacher(s.showChat))
-	mux.HandleFunc("POST /bots/{id}/chat", s.teacher(s.previewChat))
+	mux.HandleFunc("GET /bots/new", s.teacher(s.newBot))
+	mux.HandleFunc("POST /bots", s.teacher(s.saveBot))
+	mux.HandleFunc("GET /bots/{id}/edit", s.teacher(s.editBot))
+	mux.HandleFunc("POST /bots/{id}", s.teacher(s.saveBot))
+	mux.HandleFunc("POST /bots/{id}/duplicate", s.teacher(s.duplicateBot))
+	mux.HandleFunc("POST /bots/{id}/delete", s.teacher(s.deleteBot))
+	mux.HandleFunc("POST /preview", s.teacher(s.preview))
 	mux.HandleFunc("GET /images/{id}", s.teacher(s.showImage))
 	mux.HandleFunc("GET /settings", s.teacher(s.showSettings))
 	mux.HandleFunc("POST /settings", s.teacher(s.saveSettings))
@@ -111,10 +143,10 @@ func (s *Server) Handler() http.Handler {
 		fmt.Fprintln(w, "ok")
 	})
 	// Rejects form posts and scripts coming from other websites.
-	outer.Handle("/", http.NewCrossOriginProtection().Handler(mux))
+	outer.Handle("/", http.NewCrossOriginProtection().Handler(byHost))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+		h.Set("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Cache-Control", "no-store")
@@ -127,13 +159,18 @@ type handler func(w http.ResponseWriter, r *http.Request, t store.Teacher) error
 // teacher identifies the teacher and turns errors into pages.
 func (s *Server) teacher(next handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// The development login has no password. Insisting on a local host name
-		// keeps other websites from reaching it through a manipulated DNS entry.
-		if s.cfg.DevTeacher == "" || !isLocal(r.Host) {
-			s.fail(w, http.StatusForbidden, "error.forbidden")
-			return
+		email := s.cfg.DevTeacher
+		if email == "" {
+			var err error
+			if email, err = s.cfg.Access.Email(r); err != nil {
+				if !errors.Is(err, access.ErrInvalid) {
+					slog.Error("login check failed", "err", err)
+				}
+				s.fail(w, http.StatusForbidden, "error.forbidden")
+				return
+			}
 		}
-		t, err := s.store.EnsureTeacher(r.Context(), s.cfg.DevTeacher)
+		t, err := s.store.EnsureTeacher(r.Context(), email)
 		if err == nil {
 			err = next(w, r, t)
 		}
@@ -154,12 +191,21 @@ func (s *Server) teacher(next handler) http.HandlerFunc {
 
 var errBadRequest = errors.New("bad request")
 
-func isLocal(hostport string) bool {
-	host := hostport
+func hostName(hostport string) string {
 	if h, _, err := net.SplitHostPort(hostport); err == nil {
-		host = h
+		return h
 	}
-	host = strings.Trim(host, "[]")
+	return strings.Trim(hostport, "[]")
+}
+
+func sameHost(hostport, name string) bool {
+	return name != "" && strings.EqualFold(hostName(hostport), name)
+}
+
+// isLocal protects the login-free development mode: other websites cannot
+// reach it through a manipulated DNS entry, because their name is not local.
+func isLocal(hostport string) bool {
+	host := hostName(hostport)
 	ip := net.ParseIP(host)
 	return host == "localhost" || ip != nil && ip.IsLoopback()
 }
@@ -181,28 +227,12 @@ func (s *Server) fail(w http.ResponseWriter, status int, key string) {
 	}
 }
 
-func (s *Server) showBots(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
-	bots, err := s.store.Bots(r.Context(), t.ID)
-	if err != nil {
-		return err
-	}
-	return s.render(w, http.StatusOK, "bots", map[string]any{"Title": "bots.title", "Teacher": t, "Bots": bots})
-}
-
 func (s *Server) bot(r *http.Request, t store.Teacher) (store.Bot, error) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
 		return store.Bot{}, store.ErrNotFound
 	}
 	return s.store.Bot(r.Context(), t.ID, id)
-}
-
-func (s *Server) showChat(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
-	b, err := s.bot(r, t)
-	if err != nil {
-		return err
-	}
-	return s.render(w, http.StatusOK, "chat", map[string]any{"Title": "chat.title", "Teacher": t, "Bot": b, "MaxMessage": maxMessage})
 }
 
 func (s *Server) showImage(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
@@ -217,28 +247,14 @@ func (s *Server) showImage(w http.ResponseWriter, r *http.Request, t store.Teach
 	return err
 }
 
-// previewChat answers the last message of a conversation held by the browser.
-// Nothing is stored.
-func (s *Server) previewChat(w http.ResponseWriter, r *http.Request, t store.Teacher) error {
-	b, err := s.bot(r, t)
-	if err != nil {
-		return err
-	}
-	var in struct {
-		Messages []llm.Message `json:"messages"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&in); err != nil {
-		return errBadRequest
-	}
-	if !validConversation(in.Messages) {
-		return errBadRequest
-	}
+// reply streams the bot's answer to the last message.
+func (s *Server) reply(w http.ResponseWriter, r *http.Request, t store.Teacher, b prompt.Bot, messages []llm.Message) error {
 	send := startEvents(w)
 	client, err := s.client(r.Context(), t)
 	if err == nil {
 		_, err = client.Stream(r.Context(), llm.Request{
 			Model: t.ChatModel, Effort: chatEffort, MaxTokens: replyTokens,
-			System: prompt.System(b.Bot), Messages: in.Messages,
+			System: prompt.System(b), Messages: messages,
 		}, func(text string) error { return send("text", text) })
 	}
 	if r.Context().Err() != nil {

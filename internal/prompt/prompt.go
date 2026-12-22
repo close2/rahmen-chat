@@ -3,6 +3,8 @@ package prompt
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 )
 
@@ -19,6 +21,11 @@ type Bot struct {
 var languages = map[string]string{
 	"de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian",
 }
+
+// Languages lists the codes of the supported languages.
+func Languages() []string { return slices.Sorted(maps.Keys(languages)) }
+
+func KnownLanguage(code string) bool { return languages[code] != "" }
 
 // System returns the system prompt. It depends on nothing but b, so the
 // provider can reuse its cache for every student of a session.

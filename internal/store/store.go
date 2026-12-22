@@ -263,26 +263,86 @@ func (s *Store) Bot(ctx context.Context, teacherID, id int64) (Bot, error) {
 	return b, notFound(err)
 }
 
-func (s *Store) AddBot(ctx context.Context, teacherID int64, b Bot) (int64, error) {
-	res, err := s.db.ExecContext(ctx, `INSERT INTO bot
-		(teacher_id, title, instructions, rules, level, ai_name, welcome, language, voice, description, subject, avatar, thumbnail, created)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), nullif(?, ''), ?)`,
-		teacherID, b.Title, b.Instructions, b.Rules, b.Level, b.AIName, b.Welcome, b.Language, b.Voice, b.Description, b.Subject, b.Avatar, b.Thumbnail, time.Now().Unix())
+// SaveBot stores b, as a new bot if b.ID is 0, and returns its ID. New images
+// replace the present ones; nil keeps them.
+func (s *Store) SaveBot(ctx context.Context, teacherID int64, b Bot, avatar, thumbnail *Image) (int64, error) {
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		for _, i := range []struct {
+			img *Image
+			id  *string
+		}{{avatar, &b.Avatar}, {thumbnail, &b.Thumbnail}} {
+			if i.img == nil {
+				continue
+			}
+			*i.id = Token()
+			if _, err := tx.ExecContext(ctx, `INSERT INTO image (id, teacher_id, type, data) VALUES (?, ?, ?, ?)`, *i.id, teacherID, i.img.Type, i.img.Data); err != nil {
+				return err
+			}
+		}
+		if b.ID == 0 {
+			res, err := tx.ExecContext(ctx, `INSERT INTO bot
+				(teacher_id, title, instructions, rules, level, ai_name, welcome, language, voice, description, subject, avatar, thumbnail, created)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, nullif(?, ''), nullif(?, ''), ?)`,
+				teacherID, b.Title, b.Instructions, b.Rules, b.Level, b.AIName, b.Welcome, b.Language, b.Voice, b.Description, b.Subject, b.Avatar, b.Thumbnail, time.Now().Unix())
+			if err != nil {
+				return err
+			}
+			b.ID, err = res.LastInsertId()
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `UPDATE bot SET title = ?, instructions = ?, rules = ?, level = ?, ai_name = ?, welcome = ?, language = ?,
+			voice = ?, description = ?, subject = ?, avatar = nullif(?, ''), thumbnail = nullif(?, '') WHERE id = ? AND teacher_id = ?`,
+			b.Title, b.Instructions, b.Rules, b.Level, b.AIName, b.Welcome, b.Language, b.Voice, b.Description, b.Subject, b.Avatar, b.Thumbnail, b.ID, teacherID)
+		if err := changedOne(res, err); err != nil {
+			return err
+		}
+		return dropUnusedImages(ctx, tx, teacherID)
+	})
+	return b.ID, err
+}
+
+func (s *Store) DeleteBot(ctx context.Context, teacherID, id int64) error {
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `DELETE FROM bot WHERE id = ? AND teacher_id = ?`, id, teacherID)
+		if err := changedOne(res, err); err != nil {
+			return err
+		}
+		return dropUnusedImages(ctx, tx, teacherID)
+	})
+}
+
+// dropUnusedImages must be extended when other tables refer to images.
+func dropUnusedImages(ctx context.Context, tx *sql.Tx, teacherID int64) error {
+	_, err := tx.ExecContext(ctx, `DELETE FROM image WHERE teacher_id = ?1 AND NOT EXISTS
+		(SELECT 1 FROM bot WHERE bot.teacher_id = ?1 AND image.id IN (bot.avatar, bot.thumbnail))`, teacherID)
+	return err
+}
+
+func (s *Store) tx(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, err
+		return err
 	}
-	return res.LastInsertId()
+	defer tx.Rollback()
+	if err := fn(tx); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func changedOne(res sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n != 0 {
+		return err
+	}
+	return ErrNotFound
 }
 
 type Image struct {
 	Type string
 	Data []byte
-}
-
-func (s *Store) AddImage(ctx context.Context, teacherID int64, img Image) (string, error) {
-	id := Token()
-	_, err := s.db.ExecContext(ctx, `INSERT INTO image (id, teacher_id, type, data) VALUES (?, ?, ?, ?)`, id, teacherID, img.Type, img.Data)
-	return id, err
 }
 
 func (s *Store) Image(ctx context.Context, teacherID int64, id string) (Image, error) {
