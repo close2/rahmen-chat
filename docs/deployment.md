@@ -9,8 +9,15 @@ infrastructure. This document only states what the program needs.
 
 ## The program
 
-- One Linux executable without further runtime dependencies. Built from this
-  repository with `CGO_ENABLED=0 go build -trimpath .` (Go version: see `go.mod`); no internet access needed for the build.
+- One Linux executable without further runtime dependencies.
+- Every release from v0.2.0 on has `rahmen-chat-linux-x86_64.tar.gz` with the program
+  and the `seeds` folder at the top level, next to this document and the licences.
+  `SHA256SUMS` has its checksum. The repository is private, so downloading needs a
+  GitHub login or token with read access, for example
+  `gh release download -R close2/rahmen-chat`.
+- Building it yourself: `CGO_ENABLED=0 go build -trimpath .` (Go version: see
+  `go.mod`); no internet access needed.
+- `rahmen-chat version` shows the installed version.
 - Runs as a normal, unprivileged user.
 - Listens for plain HTTP on one address. HTTPS is provided by the Cloudflare Tunnel.
 - Logs to standard output, without student names, chat text or API keys.
@@ -41,8 +48,8 @@ configured here; each teacher enters their own in the app.
 
 An empty installation has no bots. The four example bots can be added once, for a
 teacher's login address, with `rahmen-chat import-bots seeds/bots.json <e-mail>`
-(same variables as the server, which may be running; needs the `seeds` folder of this
-repository). A second run adds them again.
+(same variables as the server, which may be running; the `seeds` folder is in the
+archive). A second run adds them again.
 
 ## Storage
 
@@ -104,3 +111,14 @@ A new release on GitHub is the signal to update; its notes say what to watch for
 
 The repository's weekly check looks for known security holes in Go and the libraries.
 If it fails, a new release is needed.
+
+## Making a release
+
+Write `docs/releases/vX.Y.Z.md` and merge it to `main`. Then:
+
+```sh
+git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z
+```
+
+The `release` workflow tests, builds and publishes. It stays a draft until all files
+are uploaded.

@@ -3,6 +3,7 @@
 //	rahmen-chat                          run the server
 //	rahmen-chat backup FILE              copy the database while the server runs
 //	rahmen-chat import-bots FILE EMAIL   add bots from a JSON file to a teacher
+//	rahmen-chat version                  show the version
 //
 // Settings are environment variables; see docs/deployment.md.
 package main
@@ -29,6 +30,9 @@ import (
 	"github.com/close2/rahmen-chat/internal/web"
 )
 
+// version is set by build-release.sh.
+var version = "development"
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "rahmen-chat:", err)
@@ -48,8 +52,11 @@ func run(args []string) error {
 	case command == "" && len(args) == 0:
 	case command == "backup" && len(args) == 2:
 	case command == "import-bots" && len(args) == 3:
+	case command == "version" && len(args) == 1:
+		fmt.Println(version)
+		return nil
 	default:
-		return errors.New("usage: rahmen-chat [backup FILE | import-bots FILE EMAIL]")
+		return errors.New("usage: rahmen-chat [backup FILE | import-bots FILE EMAIL | version]")
 	}
 
 	open := store.Open
@@ -159,7 +166,7 @@ func serve(ctx context.Context, st *store.Store) error {
 	go cleanUp(ctx, st)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
-	slog.Info("running", "address", ln.Addr().String())
+	slog.Info("running", "version", version, "address", ln.Addr().String())
 	select {
 	case err := <-failed:
 		return err
