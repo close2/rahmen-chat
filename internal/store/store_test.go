@@ -79,13 +79,20 @@ func TestAPIKey(t *testing.T) {
 func TestTeachersAreSeparate(t *testing.T) {
 	s := open(t, t.TempDir())
 	a, b := teacher(t, s, "a@example.org"), teacher(t, s, "b@example.org")
-	img, err := s.AddImage(ctx, a.ID, Image{"image/png", []byte("x")})
+	id, err := s.SaveBot(ctx, a.ID, Bot{Bot: prompt.Bot{Title: "T"}}, &Image{"image/png", []byte("x")}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	id, err := s.AddBot(ctx, a.ID, Bot{Bot: prompt.Bot{Title: "T"}, Avatar: img})
+	own, err := s.Bot(ctx, a.ID, id)
 	if err != nil {
 		t.Fatal(err)
+	}
+	img := own.Avatar
+	if _, err := s.SaveBot(ctx, b.ID, own, nil, nil); !errors.Is(err, ErrNotFound) {
+		t.Errorf("changing another teacher's bot: %v", err)
+	}
+	if err := s.DeleteBot(ctx, b.ID, id); !errors.Is(err, ErrNotFound) {
+		t.Errorf("deleting another teacher's bot: %v", err)
 	}
 	if got, err := s.Bot(ctx, a.ID, id); err != nil || got.Title != "T" || got.Avatar != img {
 		t.Errorf("own bot: %+v, %v", got, err)
@@ -108,5 +115,36 @@ func TestReopen(t *testing.T) {
 	s.Close()
 	if s = open(t, dir); teacher(t, s, "a@example.org").ID != id {
 		t.Error("data lost after reopening")
+	}
+}
+
+func TestImagesFollowTheirBots(t *testing.T) {
+	s := open(t, t.TempDir())
+	a := teacher(t, s, "a@example.org").ID
+	id, err := s.SaveBot(ctx, a, Bot{}, &Image{"image/png", []byte("1")}, &Image{"image/png", []byte("2")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, _ := s.Bot(ctx, a, id)
+	double := first
+	double.ID = 0
+	copied, err := s.SaveBot(ctx, a, double, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveBot(ctx, a, first, &Image{"image/png", []byte("3")}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Image(ctx, a, first.Avatar); err != nil {
+		t.Errorf("the copy lost its image: %v", err)
+	}
+	for _, b := range []int64{id, copied} {
+		if err := s.DeleteBot(ctx, a, b); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var n int
+	if s.db.QueryRow(`SELECT count(*) FROM image`).Scan(&n); n != 0 {
+		t.Errorf("%d images left over", n)
 	}
 }

@@ -1,16 +1,31 @@
+{{define "head"}}<script src="/static/confirm.js" defer></script>{{end}}
 {{define "main"}}
-<h1>{{t "bots.title"}}</h1>
+<div class="pagehead"><h1>{{t "bots.title"}}</h1><a class="button" href="/bots/new">{{t "bots.new"}}</a></div>
 {{if not .Teacher.HasKey}}<p class="notice bad">{{t "bots.key_missing"}} <a href="/settings">{{t "nav.settings"}}</a></p>{{end}}
+{{if .Total}}
+<form class="filter" action="/">
+  <input type="search" name="q" value="{{.Query}}" placeholder="{{t "bots.search"}}" aria-label="{{t "bots.search"}}">
+  <select name="sort" aria-label="{{t "bots.sort"}}">
+    <option value="">{{t "bots.sort_new"}}</option>
+    <option value="title"{{if eq .Sort "title"}} selected{{end}}>{{t "bots.sort_title"}}</option>
+  </select>
+  <button class="quiet">{{t "bots.apply"}}</button>
+</form>
+{{end}}
 {{if .Bots}}
 <ul class="bots">
   {{range .Bots}}
   <li>
-    <a href="/bots/{{.ID}}">
+    <a href="/bots/{{.ID}}/edit">
       {{if .Thumbnail}}<img src="/images/{{.Thumbnail}}" alt="">{{else}}<span class="noimage"></span>{{end}}
       <div><h2>{{.Title}}</h2><p class="muted">{{.Level}}{{if and .Level .Subject}} · {{end}}{{.Subject}}</p><p>{{.Description}}</p></div>
     </a>
+    <div class="botactions">
+      <form method="post" action="/bots/{{.ID}}/duplicate"><button class="link">{{t "bots.duplicate"}}</button></form>
+      <form method="post" action="/bots/{{.ID}}/delete" data-confirm="{{t "bots.delete_confirm"}} « {{.Title}} »"><button class="link danger">{{t "bots.delete"}}</button></form>
+    </div>
   </li>
   {{end}}
 </ul>
-{{else}}<p class="muted">{{t "bots.empty"}}</p>{{end}}
+{{else}}<p class="muted">{{if .Total}}{{t "bots.none_found"}}{{else}}{{t "bots.empty"}}{{end}}</p>{{end}}
 {{end}}

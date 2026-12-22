@@ -33,12 +33,12 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 ### P0: replaces what the account does today
 
 - [x] **T1 Project base**: app skeleton, database and migrations, lint, tests, CI
-- [ ] **T2 Teacher accounts**: login through Cloudflare Access with a code sent by
+- [x] **T2 Teacher accounts**: login through Cloudflare Access with a code sent by
       e-mail; account created on first login. Each teacher sees only their own
       bots and sessions
-- [ ] **T3 Bot editor**: create, edit, duplicate, delete (with confirmation).
+- [x] **T3 Bot editor**: create, edit, duplicate, delete (with confirmation).
       Fields as listed above, with much higher length limits
-- [ ] **T4 Images**: upload avatar and thumbnail (JPEG, PNG)
+- [x] **T4 Images**: upload avatar and thumbnail (JPEG, PNG)
 - [ ] **T5 Bot list**: search, sort, session and student counts
 - [x] **T6 LLM layer**: Claude plus any OpenAI-compatible provider; streaming;
       errors shown in plain language
@@ -47,7 +47,7 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
       bots only
 - [x] **T7 Prompt builder**: turns the bot fields into a system prompt; covers the
       five recurring rules
-- [ ] **T8 Preview chat**: test unsaved changes in the editor; reset
+- [x] **T8 Preview chat**: test unsaved changes in the editor; reset
 - [ ] **T9 Sessions**: launch from a bot, optionally overriding level, rules,
       student instructions and welcome message; rename, duplicate, close, reopen,
       delete. Later bot edits do not change a running session

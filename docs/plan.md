@@ -34,6 +34,7 @@ Installation and operation are handled separately; the requirements for that are
 ```
 main.go          commands, configuration
 internal/
+  access/        checks the Cloudflare login
   llm/           Claude and OpenAI-compatible providers
   prompt/        bot fields -> system prompt
   store/         database: schema, queries, encrypted keys, images
@@ -43,7 +44,7 @@ seeds/           the four bots from Mizou
 vendor/          copies of the third-party code
 ```
 
-Still to come: checking the Cloudflare login, sessions and the live view.
+Still to come: sessions and the live view.
 
 ## Key decisions
 
@@ -141,7 +142,8 @@ Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 
 1. **Working chat** (done): T1, T6, T7, T18, T33, evaluation. The four bots work and
    the model is chosen.
-2. **Teacher side**: T2, T3, T4, T5, T8.
+2. **Teacher side** (done): T2, T3, T4, T5, T8. The session and student counts of T5
+   follow with the sessions in step 3.
 3. **Class use**: T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
    class.
 4. **Finish**: T14, T15, T19, T29, then a load test with 30 simultaneous students.

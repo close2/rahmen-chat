@@ -11,7 +11,7 @@
 <body>
 <header class="top">
   <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32">{{t "app"}}</a>
-  {{if .Teacher}}<nav><a href="/">{{t "nav.bots"}}</a><a href="/settings">{{t "nav.settings"}}</a></nav>{{end}}
+  {{if .Teacher}}<nav><a href="/">{{t "nav.bots"}}</a><a href="/settings">{{t "nav.settings"}}</a>{{if logout}}<a href="/cdn-cgi/access/logout">{{t "nav.logout"}}</a>{{end}}</nav>{{end}}
 </header>
 <main>{{block "main" .}}{{end}}</main>
 </body>

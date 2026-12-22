@@ -1,9 +1,9 @@
 # Running the app: requirements for the infrastructure
 
-Status: **in development, not ready to be installed**. The Cloudflare login does not
-exist yet, so the program refuses to start on anything but a local address. Already
-working as described: `LISTEN_ADDR`, `DATA_DIR`, `MASTER_KEY_FILE`,
-`ALLOWED_LLM_HOSTS`, `backup`, `/healthz`, SIGTERM. The rest is the agreed target.
+Status: **in development**. Everything described here is implemented, and teachers can
+already use the app. Students cannot join yet: `STUDENT_HOST` only shows a
+placeholder page. The login check has been tested with simulated Cloudflare tokens,
+not yet with a real Cloudflare account.
 
 How it is installed (container, service, virtual machine) is up to the
 infrastructure. This document only states what the program needs.
@@ -32,7 +32,6 @@ infrastructure. This document only states what the program needs.
 | `MASTER_KEY_FILE` | File with 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the teachers' API keys |
 | `ACCESS_TEAM_DOMAIN` | Cloudflare team, for example `myteam.cloudflareaccess.com` |
 | `ACCESS_AUD` | Audience tag of the Cloudflare Access application |
-| `ADMIN_EMAIL` | E-mail address of the administrator |
 | `ALLOWED_LLM_HOSTS` | Optional. LLM servers teachers may use besides Anthropic, for example `api.openai.com,api.mistral.ai`. For a model on the local network without HTTPS: `http://192.168.1.5:11434` |
 
 The program refuses to start if a required value is missing. LLM keys are not
