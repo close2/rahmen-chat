@@ -9,8 +9,15 @@ infrastructure. This document only states what the program needs.
 
 ## The program
 
-- One Linux executable without further runtime dependencies. Built from this
-  repository with `CGO_ENABLED=0 go build -trimpath .` (Go version: see `go.mod`); no internet access needed for the build.
+- One Linux executable without further runtime dependencies.
+- Every release from v0.2.0 on has `rahmen-chat-linux-x86_64.tar.gz` with the program
+  and the `seeds` folder at the top level, next to this document and the licences.
+  `SHA256SUMS` has its checksum. The newest one is always at
+  `https://github.com/close2/rahmen-chat/releases/latest/download/rahmen-chat-linux-x86_64.tar.gz`
+  (if the repository is private, a GitHub token with read access is needed).
+- Building it yourself: `CGO_ENABLED=0 go build -trimpath .` (Go version: see
+  `go.mod`); no internet access needed.
+- `rahmen-chat version` shows the installed version.
 - Runs as a normal, unprivileged user.
 - Listens for plain HTTP on one address. HTTPS is provided by the Cloudflare Tunnel.
 - Logs to standard output, without student names, chat text or API keys.
@@ -36,6 +43,15 @@ infrastructure. This document only states what the program needs.
 
 The program refuses to start if a required value is missing. LLM keys are not
 configured here; each teacher enters their own in the app.
+
+## First start
+
+An empty installation has no bots. The four example bots can be added once, for a
+teacher's login address, with `rahmen-chat import-bots seeds/bots.json <e-mail>`
+(same variables as the server, which may be running; the `seeds` folder is in the
+archive). A second run adds them again. An update never changes or
+removes bots: they are in the database. Another set of bots can be imported the same
+way: a JSON file like `seeds/bots.json` with its pictures in a folder `images` beside it.
 
 ## Storage
 
@@ -88,5 +104,23 @@ automatic restart after a failure.
 
 ## Updates
 
-Replace the program and restart. Make a backup first; going back to an older version
-after a database change means restoring that backup.
+A new release on GitHub is the signal to update; its notes say what to watch for.
+
+1. Make a backup with `rahmen-chat backup`. The new program can do this too: `backup`
+   does not change the database.
+2. Replace the program and restart. Starting it, or `import-bots`, upgrades the
+   database. Going back to an older version means restoring the backup.
+
+The repository's weekly check looks for known security holes in Go and the libraries.
+If it fails, a new release is needed.
+
+## Making a release
+
+Write `docs/releases/vX.Y.Z.md` and merge it to `main`. Then:
+
+```sh
+git switch main && git pull && git tag vX.Y.Z && git push origin vX.Y.Z
+```
+
+The `release` workflow tests, builds and publishes. It stays a draft until all files
+are uploaded.

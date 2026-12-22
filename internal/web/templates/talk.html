@@ -1,11 +1,11 @@
-{{define "head"}}<script src="/static/confirm.js" defer></script><script src="/static/chat.js" defer></script><script src="/static/student.js" defer></script>{{end}}
+{{define "head"}}<script src="/static/confirm.js" defer></script><script src="/static/speech.js" defer></script><script src="/static/chat.js" defer></script><script src="/static/student.js" defer></script>{{end}}
 {{define "main"}}{{$path := print "/s/" .Session.Token}}
 <div class="talk">
 <aside class="card">
   <h1>{{.Session.Bot.Title}}</h1>
   {{if .Session.Bot.Description}}<p>{{.Session.Bot.Description}}</p>{{end}}
 </aside>
-<div class="card chat" id="chat" data-url="{{$path}}/message" data-failed="{{t "chat.failed"}}" data-you="{{.Student.Name}}">
+<div class="card chat" id="chat" data-url="{{$path}}/message" data-failed="{{t "chat.failed"}}" data-listen="{{t "chat.listen"}}" data-stop="{{t "chat.stop"}}" data-no-voice="{{t "chat.no_voice"}}" data-you="{{.Student.Name}}">
   <div class="chathead">
     <form method="post" action="{{$path}}/leave"><b>{{.Student.Name}}</b> <button class="link">{{t "student.not_you"}}</button></form>
     <form method="post" action="{{$path}}/end" data-confirm="{{t "student.end_confirm"}}"><button class="quiet">{{t "student.end"}}</button></form>

@@ -1,0 +1,33 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: test -s "docs/releases/$TAG.md" # the release notes
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: ./build-release.sh "$TAG"
+      - name: Check the program
+        run: |
+          mkdir "$RUNNER_TEMP/try"
+          tar -xzf dist/rahmen-chat-linux-x86_64.tar.gz -C "$RUNNER_TEMP/try"
+          test "$("$RUNNER_TEMP/try/rahmen-chat" version)" = "$TAG"
+          test -s "$RUNNER_TEMP/try/seeds/bots.json"
+      # The server looks for new releases every hour, so publish only when the
+      # files are there.
+      - run: gh release create "$TAG" --draft --verify-tag --title "$TAG" --notes-file "docs/releases/$TAG.md"
+      - run: gh release upload "$TAG" dist/*
+      - run: gh release edit "$TAG" --draft=false --latest

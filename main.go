@@ -3,6 +3,7 @@
 //	rahmen-chat                          run the server
 //	rahmen-chat backup FILE              copy the database while the server runs
 //	rahmen-chat import-bots FILE EMAIL   add bots from a JSON file to a teacher
+//	rahmen-chat version                  show the version
 //
 // Settings are environment variables; see docs/deployment.md.
 package main
@@ -29,6 +30,9 @@ import (
 	"github.com/close2/rahmen-chat/internal/web"
 )
 
+// version is set by build-release.sh.
+var version = "development"
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "rahmen-chat:", err)
@@ -48,11 +52,18 @@ func run(args []string) error {
 	case command == "" && len(args) == 0:
 	case command == "backup" && len(args) == 2:
 	case command == "import-bots" && len(args) == 3:
+	case command == "version" && len(args) == 1:
+		fmt.Println(version)
+		return nil
 	default:
-		return errors.New("usage: rahmen-chat [backup FILE | import-bots FILE EMAIL]")
+		return errors.New("usage: rahmen-chat [backup FILE | import-bots FILE EMAIL | version]")
 	}
 
-	st, err := openStore()
+	open := store.Open
+	if command == "backup" {
+		open = store.OpenForBackup
+	}
+	st, err := openStore(open)
 	if err != nil {
 		return err
 	}
@@ -67,7 +78,7 @@ func run(args []string) error {
 	return serve(ctx, st)
 }
 
-func openStore() (*store.Store, error) {
+func openStore(open func(string, []byte) (*store.Store, error)) (*store.Store, error) {
 	dir, err := required("DATA_DIR")
 	if err != nil {
 		return nil, err
@@ -84,7 +95,7 @@ func openStore() (*store.Store, error) {
 	if err != nil || len(key) != 32 {
 		return nil, errors.New("MASTER_KEY_FILE must contain 32 random bytes in base64 (create it with: openssl rand -base64 32)")
 	}
-	return store.Open(dir, key)
+	return open(dir, key)
 }
 
 func required(name string) (string, error) {
@@ -155,7 +166,7 @@ func serve(ctx context.Context, st *store.Store) error {
 	go cleanUp(ctx, st)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
-	slog.Info("running", "address", ln.Addr().String())
+	slog.Info("running", "version", version, "address", ln.Addr().String())
 	select {
 	case err := <-failed:
 		return err

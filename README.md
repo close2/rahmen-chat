@@ -22,8 +22,20 @@ Needs Go (version in `go.mod`), nothing else.
 Enter an API key under "Réglages". Tests: `go test ./...`. The comparison of language
 models costs money and is run by hand: `go run ./evals -h`.
 
+On a phone, the teacher pages can be installed like an app: open them in the browser
+and choose "Add to home screen".
+
 ## Documents
 
 - [Requirements and tasks](docs/requirements.md)
 - [Implementation plan](docs/plan.md)
 - [Running it](docs/deployment.md)
+
+## Licence
+
+Copyright 2026 Christian Loitsch. Licensed under the [Apache License 2.0](LICENSE).
+
+The libraries in `vendor/` have their own licences. The pictures of the example bots
+were drawn for this project, except the
+[self-portrait by Albrecht Dürer](https://commons.wikimedia.org/wiki/File:D%C3%BCrer,_Albrecht_-_Self-Portrait_(Madrid)_-_1498.jpg)
+from 1498, which is in the public domain.

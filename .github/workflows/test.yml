@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule: # security fixes in Go and the libraries
+    - cron: "17 5 * * 1"
+concurrency: # a new push replaces the run of the previous one
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -17,4 +22,6 @@ jobs:
       - run: test -z "$(gofmt -l main.go internal evals)"
       - run: go vet ./...
       - run: go test -race ./...
-      - run: go build -trimpath .
+      - run: ./build-release.sh test # as for a release, but not published
+      - if: github.event_name == 'schedule'
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...

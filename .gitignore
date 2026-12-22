@@ -2,3 +2,4 @@
 /data/
 /evals/results/
 *.key
+/dist/

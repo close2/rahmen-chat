@@ -68,8 +68,8 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 - [x] **T32 Left the page**: when the student's chat is no longer in the foreground,
       the live view shows it, and the transcript records when and for how long.
       An indicator, not a notification. The student pages do not mention it
-- [ ] **T14 Read aloud**: play button on each AI message, German voice chosen per bot
-- [ ] **T15 French interface** for teacher and students (Mizou showed the student
+- [x] **T14 Read aloud**: play button on each AI message, German voice chosen per bot
+- [x] **T15 French interface** for teacher and students (Mizou showed the student
       pages in English), built so that other languages can be added
 - [x] **T16 Abuse and cost limits**: per-student message limit and rate limit,
       message length limit, session participant limit, token usage recorded
@@ -78,10 +78,10 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
       that the teacher can read the chat, also live
 - [x] **T18 Move the four bots over** (all settings, instructions, images) and use
       them as test cases for T7. Old transcripts are not moved
-- [ ] **T19 Operation**: single program, health check, backup command, and
+- [x] **T19 Operation**: single program, health check, backup command, and
       [deployment.md](deployment.md) kept correct. Installation itself is not part
       of this project
-- [ ] **T29 Installable on the phone**: opens from the home screen like an app
+- [x] **T29 Installable on the phone**: opens from the home screen like an app
 
 ### P1: useful, not essential
 

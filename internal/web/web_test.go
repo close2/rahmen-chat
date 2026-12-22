@@ -105,7 +105,7 @@ func TestPages(t *testing.T) {
 	srv, _, _ := setup(t)
 	for path, want := range map[string]int{
 		"/": 200, "/?q=tell&sort=title": 200, "/bots/new": 200, "/bots/1/edit": 200, "/bots/2/edit": 404, "/bots/x/edit": 404, "/settings": 200, "/sessions": 200, "/bots/1/launch": 200, "/bots/2/launch": 404, "/sessions/1": 404, "/s/none": 404,
-		"/images/none": 404, "/healthz": 200, "/static/chat.js": 200, "/nothing": 404,
+		"/images/none": 404, "/healthz": 200, "/static/chat.js": 200, "/static/app.webmanifest": 200, "/static/icon-192.png": 200, "/static/icon-maskable.png": 200, "/nothing": 404,
 	} {
 		code, body := do(t, "GET", srv.URL+path, "", "")
 		if code != want {

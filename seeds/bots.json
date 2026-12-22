@@ -41,8 +41,8 @@
     "description": "Tu dois interviewer Albrecht Dürer sur sa vie et ses œuvres, notamment ses autoportraits.",
     "subject": "Langues Étrangères",
     "language": "de",
-    "avatar": "albrecht-duerer-avatar.png",
-    "thumbnail": "albrecht-duerer-thumbnail.png"
+    "avatar": "albrecht-duerer-avatar.jpg",
+    "thumbnail": "albrecht-duerer-thumbnail.jpg"
   },
   {
     "slug": "soziale-netzwerke",
@@ -56,7 +56,7 @@
     "description": "Dans ce dialogue, tu discuteras avec un correspondant allemand imaginaire (Paul) des utilisations des appareils électroniques, des dangers sur internet et tu donneras des conseils.",
     "subject": "Langues Étrangères",
     "language": "de",
-    "avatar": "soziale-netzwerke-avatar.jpg",
-    "thumbnail": "soziale-netzwerke-thumbnail.jpg"
+    "avatar": "soziale-netzwerke-avatar.png",
+    "thumbnail": "soziale-netzwerke-thumbnail.png"
   }
 ]

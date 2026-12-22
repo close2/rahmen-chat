@@ -2,9 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>{{with .Badge}}({{.}}) {{end}}{{t .Title}} · {{t "app"}}</title>
 <link rel="icon" href="/static/icon.svg">
+{{if .Teacher}}{{/* Behind the login, so the browser has to send its cookies. */ -}}
+<link rel="manifest" href="/static/app.webmanifest" crossorigin="use-credentials">
+{{end}}<link rel="apple-touch-icon" href="/static/icon-192.png">
 <link rel="stylesheet" href="/static/style.css">
 {{block "head" .}}{{end}}
 </head>

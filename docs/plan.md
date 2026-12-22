@@ -40,7 +40,7 @@ internal/
   prompt/        bot fields -> system prompt
   store/         database: schema, queries, encrypted keys, images
   web/           routes, pages, styles, browser scripts, French texts
-evals/           scripted students and the model comparison
+evals/           scripted students, model comparison, load test
 seeds/           the four bots from Mizou
 vendor/          copies of the third-party code
 ```
@@ -106,7 +106,9 @@ for a first name or nickname. The school still has to check whether the chosen L
 provider, and Cloudflare, which can technically read the traffic passing through the
 tunnel, meet its GDPR obligations; a local or EU-hosted model remains possible.
 
-**Voice.** Read-aloud quality depends on the voices installed on the device.
+**Voice.** Read-aloud quality depends on the voices installed on the device. Its own
+voices are preferred over those that send the text to the browser's maker. Browsers do
+not say whether a voice is female or male, so the app goes by known names.
 Dictation is not available in every browser, and some browsers send the audio to
 their vendor, so it is P1 and switchable. A speech provider can be added later.
 
@@ -140,6 +142,11 @@ prompt was refined once after seeing these conversations.
 
 Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 
+**Load test (2026-12-22)** with `evals/load`, Opus 5.5, on the development machine: 30
+students, 5 messages each, everybody starting at once. All 150 replies arrived. Half of
+them began within 1.5 s, 95% within 6.7 s, the slowest after 8.6 s. The replies cost
+$0.91, the server used 28 MB of memory. Not included: the tunnel and a school network.
+
 ## Order of work
 
 1. **Working chat** (done): T1, T6, T7, T18, T33, evaluation. The four bots work and
@@ -147,7 +154,8 @@ Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 2. **Teacher side** (done): T2, T3, T4, T5, T8.
 3. **Class use** (done): T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
    class.
-4. **Finish**: T14, T15, T19, T29, then a load test with 30 simultaneous students.
+4. **Finish** (done): T14, T15, T19, T29, load test. A French-speaking teacher should still
+   read the texts once.
 5. **P1** items by priority.
 
 French texts are written with a translation file from the start; T15 is the final

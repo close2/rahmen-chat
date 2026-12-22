@@ -12,7 +12,7 @@ function settings() {
 
 const preview = startChat({
   body: (messages) => ({ bot: settings(), messages }),
-  character: () => ({ name: field("ai_name"), avatar: document.getElementById("avatar").src, welcome: field("welcome") }),
+  character: () => ({ name: field("ai_name"), avatar: document.getElementById("avatar").src, welcome: field("welcome"), language: field("language"), voice: field("voice") }),
 });
 
 let dirty = document.querySelector("[role=alert]") !== null;

@@ -1,7 +1,7 @@
 "use strict";
 // The chat window. startChat takes:
 //   body(messages)  what to send to get a reply to the last message
-//   character()     {name, avatar, welcome} of the AI
+//   character()     {name, avatar, welcome, language, voice} of the AI
 //   initial         messages of a conversation to continue
 
 function startChat({ body, character, initial = [] }) {
@@ -11,13 +11,13 @@ function startChat({ body, character, initial = [] }) {
   const input = document.getElementById("input");
   const send = document.getElementById("send");
   const problem = document.getElementById("problem");
-  const { url, failed, you } = chat.dataset;
+  const { url, failed, you, listen, stop, noVoice } = chat.dataset;
 
   let messages = [];
   let running = null; // AbortController of the reply being written
 
   function bubble(role, text) {
-    const { name, avatar } = character();
+    const { name, avatar, language } = character();
     const article = document.createElement("article");
     article.className = role;
     if (role === "ai" && avatar) {
@@ -30,12 +30,38 @@ function startChat({ body, character, initial = [] }) {
     const who = document.createElement("b");
     who.textContent = role === "ai" ? name : you;
     const p = document.createElement("p");
+    p.lang = language;
     p.textContent = text;
     box.append(who, p);
+    if (role === "ai" && window.speechSynthesis) box.append(listenButton(p));
     article.append(box);
     log.append(article);
     log.scrollTop = log.scrollHeight;
     return { article, p };
+  }
+
+  function listenButton(p) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "listen";
+    const show = (state, label) => {
+      button.dataset.state = state;
+      button.title = label;
+      button.setAttribute("aria-label", label);
+    };
+    const idle = () => show("", listen);
+    idle();
+    button.addEventListener("click", () => {
+      if (button.dataset.state) return stopReading();
+      const { language, voice } = character();
+      if (readAloud(p.textContent, language, voice, idle)) show("on", stop);
+      else {
+        problem.firstElementChild.textContent = noVoice;
+        problem.lastElementChild.hidden = true;
+        problem.hidden = false;
+      }
+    });
+    return button;
   }
 
   // Yields {event, data} for each server-sent event in the response.
@@ -95,6 +121,7 @@ function startChat({ body, character, initial = [] }) {
     } else {
       article.remove();
       problem.firstElementChild.textContent = error || failed;
+      problem.lastElementChild.hidden = false;
       problem.hidden = false;
     }
     input.focus();
@@ -130,6 +157,7 @@ function startChat({ body, character, initial = [] }) {
   });
 
   function reset() {
+    if (window.speechSynthesis) stopReading();
     running?.abort();
     running = null;
     messages = [];
