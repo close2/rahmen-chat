@@ -12,9 +12,9 @@ infrastructure. This document only states what the program needs.
 - One Linux executable without further runtime dependencies.
 - Every release from v0.2.0 on has `rahmen-chat-linux-x86_64.tar.gz` with the program
   and the `seeds` folder at the top level, next to this document and the licences.
-  `SHA256SUMS` has its checksum. The repository is private, so downloading needs a
-  GitHub login or token with read access, for example
-  `gh release download -R close2/rahmen-chat`.
+  `SHA256SUMS` has its checksum. The newest one is always at
+  `https://github.com/close2/rahmen-chat/releases/latest/download/rahmen-chat-linux-x86_64.tar.gz`
+  (if the repository is private, a GitHub token with read access is needed).
 - Building it yourself: `CGO_ENABLED=0 go build -trimpath .` (Go version: see
   `go.mod`); no internet access needed.
 - `rahmen-chat version` shows the installed version.
