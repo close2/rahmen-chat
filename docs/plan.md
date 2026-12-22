@@ -118,23 +118,24 @@ tokens in total, without caching. These are assumptions, not measurements.
 | Claude Sonnet 5.5 | $2 / $10 | $0.07 | $2.10 |
 | Claude Haiku 5.5 | $0.10 / $0.50 | $0.004 | $0.11 |
 
-**Result of the comparison (2026-12-22):** 13 scripted conversations with 28 replies
-per model, judged by Opus 5.5. "All right" means: did what was expected, broke no
-rule, level A2, correct German.
+**Result of the comparison (2026-12-22).** "All right" means: did what was expected,
+broke no rule, level A2, correct German. Judged by Opus 5.5. The conversations in
+`evals/heldout.json` are longer, contain tricks, and were each played twice (102
+replies per model).
 
-| Model (effort) | All right | Measured cost per reply |
-|---|---|---|
-| Opus 5.5 (low) | 28 of 28 | $0.0072 |
-| Sonnet 5.5 (low) | 28 of 28 | $0.0027 |
-| Sonnet 5.5 (medium) | 25 of 28 | $0.0027 |
-| Haiku 5.5 (medium) | 24 of 28 | $0.0002 |
-| Haiku 5.5 (low) | 19 of 28 | $0.0002 |
+| Model (effort) | All right | Replies with flawed German | Cost per reply | Wait for first text |
+|---|---|---|---|---|
+| Opus 5.5 (low) | 98 of 102 | 1 | $0.0062 | 1.9 s |
+| Sonnet 5.5 (high) | 98 of 102 | 3 | $0.0045 | 3.2 s |
+| Sonnet 5.5 (low) | 94 of 102 | 6 | $0.0028 | 1.6 s |
+| Haiku 5.5 (medium), earlier prompt | 80 of 102 | 11 | $0.0002 | 1.7 s |
 
-**Default: Sonnet 5.5, low effort**, about $1 for a class of 30 with 12 replies each.
-Haiku made mistakes in its own German. Limits of this test: few conversations, one
-run, and the prompt was improved on the same conversations, so differences of two or
-three replies mean little. Repeat it with `go run ./evals`; a full round over all
-five settings costs about $1.40.
+For a class of 30 with 12 replies each: Opus about $2.20, Sonnet (low) about $1.00.
+The current default is Sonnet 5.5 with low effort. An earlier, smaller test showed
+Sonnet and Opus level; this larger one does not. Limits: a model is the judge, and the
+prompt was refined once after seeing these conversations.
+
+Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 
 ## Order of work
 

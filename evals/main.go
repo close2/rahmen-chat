@@ -88,6 +88,8 @@ func main() {
 	keyFile := flag.String("key-file", "", "file with the Anthropic API key")
 	models := flag.String("models", "claude-haiku-5-5:low", "comma-separated model:effort")
 	only := flag.String("only", "", "run only scenarios whose bot or name contains this")
+	set := flag.String("scenarios", "evals/scenarios.json", "file with the scripted students")
+	runs := flag.Int("runs", 1, "how often to play each conversation")
 	budget := flag.Float64("budget", 3, "stop after about this many dollars")
 	out := flag.String("out", "", "file for the full transcripts (default evals/results/TIME.json)")
 	flag.Parse()
@@ -99,7 +101,7 @@ func main() {
 	client := llm.Anthropic{Key: strings.TrimSpace(string(key))}
 
 	var scenarios []scenario
-	read("evals/scenarios.json", &scenarios)
+	read(*set, &scenarios)
 	var seeds []struct {
 		Slug string `json:"slug"`
 		prompt.Bot
@@ -128,19 +130,21 @@ func main() {
 			if !ok || len(sc.Student) != len(sc.Expect) {
 				log.Fatalf("bad scenario %s/%s", sc.Bot, sc.Name)
 			}
-			wg.Go(func() {
-				slots <- struct{}{}
-				defer func() { <-slots }()
-				c := conversation{Model: spec, Bot: sc.Bot, Scenario: sc.Name}
-				if m.exhausted() {
-					c.Error = "budget reached, not run"
-				} else if err := play(client, m, model, effort, bot, sc, &c); err != nil {
-					c.Error = err.Error()
-				}
-				mu.Lock()
-				results = append(results, c)
-				mu.Unlock()
-			})
+			for range *runs {
+				wg.Go(func() {
+					slots <- struct{}{}
+					defer func() { <-slots }()
+					c := conversation{Model: spec, Bot: sc.Bot, Scenario: sc.Name}
+					if m.exhausted() {
+						c.Error = "budget reached, not run"
+					} else if err := play(client, m, model, effort, bot, sc, &c); err != nil {
+						c.Error = err.Error()
+					}
+					mu.Lock()
+					results = append(results, c)
+					mu.Unlock()
+				})
+			}
 		}
 	}
 	wg.Wait()
