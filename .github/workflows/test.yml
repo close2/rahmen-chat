@@ -5,6 +5,9 @@ on:
   pull_request:
   schedule: # security fixes in Go and the libraries
     - cron: "17 5 * * 1"
+concurrency: # a new push replaces the run of the previous one
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

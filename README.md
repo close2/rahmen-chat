@@ -30,3 +30,10 @@ and choose "Add to home screen".
 - [Requirements and tasks](docs/requirements.md)
 - [Implementation plan](docs/plan.md)
 - [Running it](docs/deployment.md)
+
+## Licence
+
+Copyright 2026 Christian Loitsch. Licensed under the [Apache License 2.0](LICENSE).
+
+Not covered: the example bots in `seeds/`, whose texts and images come from a teacher's
+Mizou account, and the libraries in `vendor/`, which have their own licences.
