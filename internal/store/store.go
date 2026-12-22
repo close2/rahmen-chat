@@ -129,6 +129,29 @@ var migrations = []string{
 // Open opens or creates the database in dir. masterKey has 32 bytes and
 // encrypts the teachers' API keys.
 func Open(dir string, masterKey []byte) (*Store, error) {
+	s, err := open(dir, masterKey)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.migrate(); err != nil {
+		s.db.Close()
+		return nil, fmt.Errorf("database in %s: %w", dir, err)
+	}
+	return s, nil
+}
+
+// OpenForBackup opens an existing database without upgrading it, so that a
+// backup can be made with a new version of the program before an update.
+func OpenForBackup(dir string, masterKey []byte) (*Store, error) {
+	if _, err := os.Stat(filepath.Join(dir, fileName)); err != nil {
+		return nil, err
+	}
+	return open(dir, masterKey)
+}
+
+const fileName = "rahmen-chat.db"
+
+func open(dir string, masterKey []byte) (*Store, error) {
 	block, err := aes.NewCipher(masterKey)
 	if err != nil {
 		return nil, err
@@ -140,7 +163,7 @@ func Open(dir string, masterKey []byte) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	file := filepath.Join(dir, "rahmen-chat.db")
+	file := filepath.Join(dir, fileName)
 	// Create the file ourselves so that only our user can read it.
 	f, err := os.OpenFile(file, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -156,12 +179,7 @@ func Open(dir string, masterKey []byte) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Store{db: db, aead: aead}
-	if err := s.migrate(); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("database %s: %w", file, err)
-	}
-	return s, nil
+	return &Store{db: db, aead: aead}, nil
 }
 
 func (s *Store) Close() error { return s.db.Close() }

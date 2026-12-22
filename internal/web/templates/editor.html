@@ -1,4 +1,4 @@
-{{define "head"}}<script src="/static/chat.js" defer></script><script src="/static/editor.js" defer></script>{{end}}
+{{define "head"}}<script src="/static/speech.js" defer></script><script src="/static/chat.js" defer></script><script src="/static/editor.js" defer></script>{{end}}
 {{define "main"}}
 {{$l := .Limits}}
 <div class="pagehead">
@@ -21,7 +21,8 @@
   <div class="pair">
     <label>{{t "editor.ai_name"}} <input name="ai_name" value="{{.Bot.AIName}}" maxlength="{{$l.ai_name}}" required></label>
     <label>{{t "editor.voice"}}
-      <select name="voice">{{range .Voices}}<option value="{{.}}"{{if eq . $.Bot.Voice}} selected{{end}}>{{t (print "voice." .)}}</option>{{end}}</select></label>
+      <select name="voice">{{range .Voices}}<option value="{{.}}"{{if eq . $.Bot.Voice}} selected{{end}}>{{t (print "voice." .)}}</option>{{end}}</select>
+      <small>{{t "editor.voice_hint"}}</small></label>
   </div>
   <label>{{t "editor.welcome"}}
     <textarea name="welcome" rows="2" maxlength="{{$l.welcome}}">
@@ -47,7 +48,7 @@
   </div>
   <small>{{t "editor.image_hint"}}</small>
 </form>
-<div class="card chat" id="chat" data-url="/preview" data-failed="{{t "chat.failed"}}" data-you="{{t "chat.you"}}">
+<div class="card chat" id="chat" data-url="/preview" data-failed="{{t "chat.failed"}}" data-listen="{{t "chat.listen"}}" data-stop="{{t "chat.stop"}}" data-no-voice="{{t "chat.no_voice"}}" data-you="{{t "chat.you"}}">
   <div class="chathead"><h2>{{t "chat.preview"}}</h2><button id="reset" class="quiet">{{t "chat.reset"}}</button></div>
   <p class="muted note">{{t "chat.preview_note"}}</p>
   <div id="log" role="log" aria-live="polite"></div>

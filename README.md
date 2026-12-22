@@ -22,6 +22,9 @@ Needs Go (version in `go.mod`), nothing else.
 Enter an API key under "Réglages". Tests: `go test ./...`. The comparison of language
 models costs money and is run by hand: `go run ./evals -h`.
 
+On a phone, the teacher pages can be installed like an app: open them in the browser
+and choose "Add to home screen".
+
 ## Documents
 
 - [Requirements and tasks](docs/requirements.md)

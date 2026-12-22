@@ -106,7 +106,8 @@ func (s *Server) showStudent(w http.ResponseWriter, r *http.Request, v visit) er
 		avatar = "/s/" + v.Token + "/images/" + v.Bot.Avatar
 	}
 	// Only what the student may know: neither instructions nor rules.
-	data["Data"] = map[string]any{"name": v.Bot.AIName, "avatar": avatar, "welcome": v.Bot.Welcome, "messages": forModel(messages)}
+	data["Data"] = map[string]any{"name": v.Bot.AIName, "avatar": avatar, "welcome": v.Bot.Welcome,
+		"language": v.Bot.Language, "voice": v.Bot.Voice, "messages": forModel(messages)}
 	return s.render(w, http.StatusOK, "talk", data)
 }
 

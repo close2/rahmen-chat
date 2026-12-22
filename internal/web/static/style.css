@@ -138,3 +138,7 @@ article time { font-size: .8rem; color: var(--muted); font-weight: 400; }
   .talk aside h1 { font-size: 1rem; margin: 0; }
 }
 .check input { width: auto; }
+
+.listen { display: block; margin-top: .25rem; padding: 0; width: 2rem; height: 2rem; border: 0; background: url(speaker.svg) no-repeat left center / 1.25rem; }
+.listen[data-state="on"] { background-image: url(stop.svg); }
+article.waiting .listen { display: none; }

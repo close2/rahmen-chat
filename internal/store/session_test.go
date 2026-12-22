@@ -39,7 +39,7 @@ func class(t *testing.T, s *Store) (Teacher, Session, Student) {
 }
 
 func TestSessionKeepsItsBot(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	a, v, _ := class(t, s)
 	if !v.Open || !v.Questions || v.Bot.Rules != "A2" || len(v.Token) != 12 {
 		t.Fatalf("%+v", v)
@@ -73,7 +73,7 @@ func TestSessionKeepsItsBot(t *testing.T) {
 }
 
 func TestMessages(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	a, v, p := class(t, s)
 	add := func(n int) error { _, err := s.AddStudentMessage(ctx, p.ID, n, "Hallo"); return err }
 	if err := add(0); err != nil {
@@ -103,7 +103,7 @@ func TestMessages(t *testing.T) {
 }
 
 func TestAttention(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	_, v, p := class(t, s)
 	n := 0
 	say := func(verdict string) bool {
@@ -147,7 +147,7 @@ func TestAttention(t *testing.T) {
 }
 
 func TestAway(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	_, v, p := class(t, s)
 	s.SetAway(ctx, p.ID, true)
 	s.SetAway(ctx, p.ID, false)
@@ -171,7 +171,7 @@ func TestAway(t *testing.T) {
 }
 
 func TestDeleteExpired(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	a, v, p := class(t, s)
 	id, _ := s.AddStudentMessage(ctx, p.ID, 0, "x")
 	s.SetVerdict(ctx, p.ID, id, Insult, "")

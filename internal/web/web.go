@@ -11,6 +11,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net"
 	"net/http"
 	"net/url"
@@ -112,6 +113,7 @@ func (s *Server) text(key string) (string, error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	static, _ := fs.Sub(files, "static")
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	serveStatic := http.StripPrefix("/static/", http.FileServerFS(static))
 	mux.Handle("GET /static/", serveStatic)
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, http.StatusNotFound, "error.notfound") })

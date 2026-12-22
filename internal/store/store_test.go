@@ -16,7 +16,7 @@ var (
 	master = bytes.Repeat([]byte{7}, 32)
 )
 
-func open(t *testing.T, dir string) *Store {
+func openTest(t *testing.T, dir string) *Store {
 	t.Helper()
 	s, err := Open(dir, master)
 	if err != nil {
@@ -37,7 +37,7 @@ func teacher(t *testing.T, s *Store, email string) Teacher {
 
 func TestAPIKey(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "with space & ?")
-	s := open(t, dir)
+	s := openTest(t, dir)
 	a := teacher(t, s, "A@example.org")
 	if again := teacher(t, s, " a@example.org"); again.ID != a.ID {
 		t.Error("same address created a second teacher")
@@ -77,7 +77,7 @@ func TestAPIKey(t *testing.T) {
 }
 
 func TestTeachersAreSeparate(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	a, b := teacher(t, s, "a@example.org"), teacher(t, s, "b@example.org")
 	id, err := s.SaveBot(ctx, a.ID, Bot{Bot: prompt.Bot{Title: "T"}}, &Image{"image/png", []byte("x")}, nil)
 	if err != nil {
@@ -110,16 +110,16 @@ func TestTeachersAreSeparate(t *testing.T) {
 
 func TestReopen(t *testing.T) {
 	dir := t.TempDir()
-	s := open(t, dir)
+	s := openTest(t, dir)
 	id := teacher(t, s, "a@example.org").ID
 	s.Close()
-	if s = open(t, dir); teacher(t, s, "a@example.org").ID != id {
+	if s = openTest(t, dir); teacher(t, s, "a@example.org").ID != id {
 		t.Error("data lost after reopening")
 	}
 }
 
 func TestImagesFollowTheirBots(t *testing.T) {
-	s := open(t, t.TempDir())
+	s := openTest(t, t.TempDir())
 	a := teacher(t, s, "a@example.org").ID
 	id, err := s.SaveBot(ctx, a, Bot{}, &Image{"image/png", []byte("1")}, &Image{"image/png", []byte("2")})
 	if err != nil {
@@ -146,5 +146,27 @@ func TestImagesFollowTheirBots(t *testing.T) {
 	var n int
 	if s.db.QueryRow(`SELECT count(*) FROM image`).Scan(&n); n != 0 {
 		t.Errorf("%d images left over", n)
+	}
+}
+
+func TestBackupDoesNotUpgrade(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := OpenForBackup(dir, master); err == nil {
+		t.Error("a missing database was created")
+	}
+	s := openTest(t, dir)
+	s.db.Exec(`PRAGMA user_version = 1`)
+	s.Close()
+	old, err := OpenForBackup(dir, master)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer old.Close()
+	var version int
+	if old.db.QueryRow(`PRAGMA user_version`).Scan(&version); version != 1 {
+		t.Errorf("version %d", version)
+	}
+	if err := old.Backup(ctx, filepath.Join(t.TempDir(), "copy.db")); err != nil {
+		t.Error(err)
 	}
 }

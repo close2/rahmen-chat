@@ -52,7 +52,11 @@ func run(args []string) error {
 		return errors.New("usage: rahmen-chat [backup FILE | import-bots FILE EMAIL]")
 	}
 
-	st, err := openStore()
+	open := store.Open
+	if command == "backup" {
+		open = store.OpenForBackup
+	}
+	st, err := openStore(open)
 	if err != nil {
 		return err
 	}
@@ -67,7 +71,7 @@ func run(args []string) error {
 	return serve(ctx, st)
 }
 
-func openStore() (*store.Store, error) {
+func openStore(open func(string, []byte) (*store.Store, error)) (*store.Store, error) {
 	dir, err := required("DATA_DIR")
 	if err != nil {
 		return nil, err
@@ -84,7 +88,7 @@ func openStore() (*store.Store, error) {
 	if err != nil || len(key) != 32 {
 		return nil, errors.New("MASTER_KEY_FILE must contain 32 random bytes in base64 (create it with: openssl rand -base64 32)")
 	}
-	return store.Open(dir, key)
+	return open(dir, key)
 }
 
 func required(name string) (string, error) {

@@ -37,6 +37,13 @@ infrastructure. This document only states what the program needs.
 The program refuses to start if a required value is missing. LLM keys are not
 configured here; each teacher enters their own in the app.
 
+## First start
+
+An empty installation has no bots. The four example bots can be added once, for a
+teacher's login address, with `rahmen-chat import-bots seeds/bots.json <e-mail>`
+(same variables as the server, which may be running; needs the `seeds` folder of this
+repository). A second run adds them again.
+
 ## Storage
 
 - `DATA_DIR` must be persistent, on a local disk (not a network share), and readable
@@ -88,5 +95,12 @@ automatic restart after a failure.
 
 ## Updates
 
-Replace the program and restart. Make a backup first; going back to an older version
-after a database change means restoring that backup.
+A new release on GitHub is the signal to update; its notes say what to watch for.
+
+1. Make a backup with `rahmen-chat backup`. The new program can do this too: `backup`
+   does not change the database.
+2. Replace the program and restart. Starting it, or `import-bots`, upgrades the
+   database. Going back to an older version means restoring the backup.
+
+The repository's weekly check looks for known security holes in Go and the libraries.
+If it fails, a new release is needed.
