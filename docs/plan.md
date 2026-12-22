@@ -1,0 +1,146 @@
+# Implementation plan (proposal)
+
+Tasks (T1 to T33) are defined in [requirements.md](requirements.md).
+
+## Goal: hardly any maintenance
+
+One program file, one database file, almost no third-party code, no build step for
+the browser part.
+
+| Part | Choice | Why |
+|---|---|---|
+| Language | Go | Compiles to a single program; explicit promise that existing code keeps compiling with new versions |
+| Web server, templates, encryption, tests | Go standard library | Nothing to update separately; templates escape student input automatically |
+| Pages | HTML from the server, plain JavaScript for chat, editor and live view | No framework; the files are built into the program |
+| Database | SQLite, through a driver written in Go | One file, easy backup |
+| Teacher login | Cloudflare Access | Code by e-mail. No passwords, reset mails or login code of our own |
+| LLM | Direct HTTPS calls, two small adapters | Two documented endpoints; no SDK to update |
+| Live updates | Server-sent events | Built into browsers |
+| Voice | The browser's built-in speech | Free, no further provider |
+| Phone | Installable web app | Home screen icon, no app store |
+
+Expected third-party code: the SQLite driver (with its own dependencies) and a small
+QR code library. Copies are kept in the repository, so the program can always be built.
+
+**What still needs attention:** rebuilding with a current Go version now and then,
+for security fixes in the standard library, which an automatic job can do and test;
+and LLM models that get retired, which is a setting, not a code change.
+
+Installation and operation are handled separately; the requirements for that are in
+[deployment.md](deployment.md).
+
+## Structure
+
+```
+main.go          start, configuration, routes
+internal/
+  llm/           anthropic.go, openai_compatible.go
+  prompt/        bot fields -> system prompt
+  chat/          check limits, save, stream, save the reply
+  watch/         flags, live events
+  access/        checks the Cloudflare login
+  store/         schema, queries
+web/             templates, styles, browser scripts, French texts
+evals/           the four real bots and scripted student messages
+```
+
+## Key decisions
+
+**LLM layer.** The rest of the app knows one function: system prompt and messages
+in, stream of text and token usage out. Two adapters cover it: Claude, and
+"OpenAI-compatible" (OpenAI, Mistral, OpenRouter, local models through Ollama).
+
+**Keys.** Every teacher enters their own key. It is stored encrypted, with the
+master key kept outside the database and its backups, and never sent to a browser.
+Only the administrator can allow new provider addresses. Spending limits are best
+set at the provider. If a key stops working, students see a neutral message and the
+teacher sees the reason.
+
+**Two addresses.** One for teachers, protected by Cloudflare Access, and one for
+students, public. The server also verifies Cloudflare's signed login token itself, so
+a mistake in the Cloudflare settings does not open the teacher pages. A colleague is
+added by adding an e-mail address in Cloudflare; the account is created on first
+login. The free plan covers 50 users; students do not count, as they do not log in.
+
+**Sessions keep a copy of the bot.** Launching stores the settings as they are, so
+editing a bot never alters a class in progress.
+
+**Data model.** `teacher`, `bot`, `session` (bot copy, link token, open or closed),
+`participant` (name, secret cookie, started, last active, ended), `message` (student or AI, text, model, tokens),
+`event` (flag, question, left or returned to the page; reason, resolved).
+
+**Rule following is tested.** The four existing bots become a small evaluation:
+scripted students make mistakes, ask for a full translation, go off topic or reply
+in French, and the replies are checked against the five rules. This also makes it
+possible to compare models on real material.
+
+**Not a server on each Android phone.** Android stops background apps to save
+battery, and if the phone sleeps or loses signal, the whole class stops.
+
+**Live view.** Every new message, flag or question is published inside the server
+and sent to the teacher's open session page. The connection sends a regular
+heartbeat so that the tunnel does not close it, and reloads the state on reconnect.
+
+**Flags.** Each student message is checked by a separate call to a small, cheap model
+(Haiku 5.5 for Claude keys, otherwise a second model setting), in parallel, so the chat is not slowed down. A worrying or insulting
+message is flagged at once, nonsense or off-topic from the second time in a row. If
+the check fails, the chat continues. Estimate: about $0.04 per class of 30. The
+evaluation includes weak but serious German, which must not be flagged.
+
+**Left the page.** The browser reports when the chat goes to the background and
+when it returns. The live view shows a marker, the transcript a line such as "left
+the page for 2 min". Very short absences are ignored. Limits: it cannot tell why
+(a locked phone looks the same as another website), and it does not see a second
+window beside the chat or a second device. It is a hint, not proof.
+
+**Shared school network.** A whole class can appear under one internet address, so
+limits apply per student, not per address.
+
+**Privacy.** The students are minors. Names stay in our database and are not added
+to LLM requests, though a student may still type one in the chat. The join page asks
+for a first name or nickname. The school still has to check whether the chosen LLM
+provider, and Cloudflare, which can technically read the traffic passing through the
+tunnel, meet its GDPR obligations; a local or EU-hosted model remains possible.
+
+**Voice.** Read-aloud quality depends on the voices installed on the device.
+Dictation is not available in every browser, and some browsers send the audio to
+their vendor, so it is P1 and switchable. A speech provider can be added later.
+
+## Model and running cost
+
+Rough estimate for one student: 12 exchanges, 23,000 input tokens and 2,500 output
+tokens in total, without caching. These are assumptions, not measurements.
+
+| Model | Price per million tokens (input / output) | One student | Class of 30 |
+|---|---|---|---|
+| Claude Opus 5.5 | $4 / $20 | $0.14 | $4.30 |
+| Claude Sonnet 5.5 | $2 / $10 | $0.07 | $2.10 |
+| Claude Haiku 5.5 | $0.10 / $0.50 | $0.004 | $0.11 |
+
+Proposal: start with Opus 5.5, run the evaluation on all three, then choose the
+cheapest that follows the rules. The model is one setting. Each evaluation run
+costs a little API credit, on the owner's key.
+
+## Order of work
+
+1. **Working chat**: T1, T6, T7, T18, T33, evaluation. Result: the four bots work and
+   the model is chosen.
+2. **Teacher side**: T2, T3, T4, T5, T8.
+3. **Class use**: T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
+   class.
+4. **Finish**: T14, T15, T19, T29, then a load test with 30 simultaneous students.
+5. **P1** items by priority.
+
+French texts are written with a translation file from the start; T15 is the final
+review. Each step ends with passing tests and something that can be tried out.
+
+## Decided
+
+- Several teachers, each with their own API key.
+- Written in Go. Runs on the owner's server, under the owner's domain.
+- Installation is done by the owner's infrastructure agent, based on deployment.md.
+- The app does not tell students that leaving the page is recorded.
+- For class and homework. No notifications, only indicators in the app.
+- The retention period for chats is configurable; default 12 months.
+- The four bot configurations are moved, old transcripts are not.
+- The teacher writing into a chat comes later.
