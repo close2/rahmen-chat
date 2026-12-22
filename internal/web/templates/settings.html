@@ -1,0 +1,25 @@
+{{define "main"}}
+<div class="narrow">
+<h1>{{t "settings.title"}}</h1>
+<p class="muted">{{t "settings.intro"}}</p>
+{{if .Notice}}<p class="notice {{if .OK}}good{{else}}bad{{end}}" role="status">{{.Notice}}</p>{{end}}
+<form method="post" action="/settings" class="fields">
+  <label>{{t "settings.provider"}}
+    <select name="provider">
+      <option value="anthropic"{{if eq .Teacher.Provider "anthropic"}} selected{{end}}>{{t "settings.provider_anthropic"}}</option>
+      <option value="openai"{{if eq .Teacher.Provider "openai"}} selected{{end}}>{{t "settings.provider_openai"}}</option>
+    </select></label>
+  <label>{{t "settings.base_url"}}
+    <input name="base_url" value="{{.Teacher.BaseURL}}" placeholder="https://api.mistral.ai/v1">
+    <small>{{t "settings.base_url_hint"}} {{range $i, $h := .Hosts}}{{if $i}}, {{end}}{{$h}}{{end}}</small></label>
+  <label>{{t "settings.key"}}
+    <input name="api_key" type="password" autocomplete="off" spellcheck="false">
+    <small>{{if .Teacher.HasKey}}{{t "settings.key_stored"}}{{else}}{{t "settings.key_none"}}{{end}}</small></label>
+  <label>{{t "settings.chat_model"}} <input name="chat_model" value="{{.Teacher.ChatModel}}" required></label>
+  <label>{{t "settings.check_model"}} <input name="check_model" value="{{.Teacher.CheckModel}}" required>
+    <small>{{t "settings.check_model_hint"}}</small></label>
+  <div class="actions"><button>{{t "settings.save"}}</button></div>
+</form>
+{{if .Teacher.HasKey}}<form method="post" action="/settings/test"><button class="quiet">{{t "settings.test"}}</button></form>{{end}}
+</div>
+{{end}}

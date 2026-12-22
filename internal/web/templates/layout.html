@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t .Title}} · {{t "app"}}</title>
+<link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css">
+{{block "head" .}}{{end}}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="32" height="32">{{t "app"}}</a>
+  {{if .Teacher}}<nav><a href="/">{{t "nav.bots"}}</a><a href="/settings">{{t "nav.settings"}}</a></nav>{{end}}
+</header>
+<main>{{block "main" .}}{{end}}</main>
+</body>
+</html>

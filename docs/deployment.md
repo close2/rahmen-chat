@@ -1,7 +1,9 @@
 # Running the app: requirements for the infrastructure
 
-Status: **planned**. The program does not exist yet. Names below are the agreed
-target and will be kept up to date as it is built.
+Status: **in development, not ready to be installed**. The Cloudflare login does not
+exist yet, so the program refuses to start on anything but a local address. Already
+working as described: `LISTEN_ADDR`, `DATA_DIR`, `MASTER_KEY_FILE`,
+`ALLOWED_LLM_HOSTS`, `backup`, `/healthz`, SIGTERM. The rest is the agreed target.
 
 How it is installed (container, service, virtual machine) is up to the
 infrastructure. This document only states what the program needs.
@@ -9,7 +11,7 @@ infrastructure. This document only states what the program needs.
 ## The program
 
 - One Linux executable without further runtime dependencies. Built from this
-  repository with `go build`; no internet access needed for the build.
+  repository with `CGO_ENABLED=0 go build -trimpath .` (Go version: see `go.mod`); no internet access needed for the build.
 - Runs as a normal, unprivileged user.
 - Listens for plain HTTP on one address. HTTPS is provided by the Cloudflare Tunnel.
 - Logs to standard output, without student names, chat text or API keys.
@@ -24,14 +26,14 @@ infrastructure. This document only states what the program needs.
 | Variable | Meaning |
 |---|---|
 | `LISTEN_ADDR` | Address and port, for example `127.0.0.1:8080` |
-| `DATA_DIR` | Folder for database and uploaded images |
+| `DATA_DIR` | Folder for the database, which also holds the images |
 | `TEACHER_HOST` | Host name for teachers, for example `teacher.example.org` |
 | `STUDENT_HOST` | Host name for students, for example `chat.example.org` |
-| `MASTER_KEY_FILE` | File with 32 random bytes, base64. Encrypts the teachers' API keys |
+| `MASTER_KEY_FILE` | File with 32 random bytes in base64 (`openssl rand -base64 32`). Encrypts the teachers' API keys |
 | `ACCESS_TEAM_DOMAIN` | Cloudflare team, for example `myteam.cloudflareaccess.com` |
 | `ACCESS_AUD` | Audience tag of the Cloudflare Access application |
 | `ADMIN_EMAIL` | E-mail address of the administrator |
-| `ALLOWED_LLM_HOSTS` | LLM servers that teachers may use, for example `api.anthropic.com,api.openai.com` |
+| `ALLOWED_LLM_HOSTS` | Optional. LLM servers teachers may use besides Anthropic, for example `api.openai.com,api.mistral.ai`. For a model on the local network without HTTPS: `http://192.168.1.5:11434` |
 
 The program refuses to start if a required value is missing. LLM keys are not
 configured here; each teacher enters their own in the app.
@@ -45,8 +47,8 @@ configured here; each teacher enters their own in the app.
 
 ## Backup
 
-- `rahmen-chat backup <file>` writes a consistent copy of database and images while
-  the program is running. Do not copy the live database file directly.
+- `rahmen-chat backup <file>` writes a consistent copy of the database, images
+  included, while the program is running. The file must not exist yet. Do not copy the live database file directly.
 - Back up `MASTER_KEY_FILE` separately from the data.
 - Backups contain chats of minors: encrypt them and delete them after a fixed time.
   Data deleted in the app remains in older backups until then.
@@ -72,7 +74,7 @@ streamed, so nothing in between may buffer them.
 ## Network
 
 - Incoming: only from the tunnel. No open port to the internet is needed.
-- Outgoing, HTTPS: `ALLOWED_LLM_HOSTS` and `ACCESS_TEAM_DOMAIN` (to fetch the public
+- Outgoing, HTTPS: `api.anthropic.com`, `ALLOWED_LLM_HOSTS` and `ACCESS_TEAM_DOMAIN` (to fetch the public
   keys that verify logins).
 
 ## Monitoring

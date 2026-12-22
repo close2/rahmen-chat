@@ -14,7 +14,7 @@ Mizou design is not a specification, but the result should look good.
   rules, voice, thumbnail, short description, subject.
 - Many students never press "End session" (one bot: 69 joined, 41 finished). The
   teacher must be able to read a chat whether or not it was submitted.
-- Most rules fields are at or over Mizou's 1000-character limit.
+- Rules are 500 to 1200 characters long; one bot exceeds Mizou's 1000-character limit.
 - Not available to this account (paid): knowledge file, timer, grading rubrics.
 - Automatic grading exists but is not used. **Out of scope.**
 
@@ -32,7 +32,7 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 
 ### P0: replaces what the account does today
 
-- [ ] **T1 Project base**: app skeleton, database and migrations, lint, tests, CI
+- [x] **T1 Project base**: app skeleton, database and migrations, lint, tests, CI
 - [ ] **T2 Teacher accounts**: login through Cloudflare Access with a code sent by
       e-mail; account created on first login. Each teacher sees only their own
       bots and sessions
@@ -40,12 +40,12 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
       Fields as listed above, with much higher length limits
 - [ ] **T4 Images**: upload avatar and thumbnail (JPEG, PNG)
 - [ ] **T5 Bot list**: search, sort, session and student counts
-- [ ] **T6 LLM layer**: Claude plus any OpenAI-compatible provider; streaming;
+- [x] **T6 LLM layer**: Claude plus any OpenAI-compatible provider; streaming;
       errors shown in plain language
-- [ ] **T33 Own API key per teacher**: provider, key and model in the settings, with
+- [x] **T33 Own API key per teacher**: provider, key and model in the settings, with
       a test button. Stored encrypted, never shown again, used for that teacher's
       bots only
-- [ ] **T7 Prompt builder**: turns the bot fields into a system prompt; covers the
+- [x] **T7 Prompt builder**: turns the bot fields into a system prompt; covers the
       five recurring rules
 - [ ] **T8 Preview chat**: test unsaved changes in the editor; reset
 - [ ] **T9 Sessions**: launch from a bot, optionally overriding level, rules,
@@ -76,7 +76,7 @@ In the test session Mizou broke rule 4: it translated a full French sentence.
 - [ ] **T17 Privacy**: names never sent to the LLM, deletion of a student or a
       session, automatic deletion after a configurable period. The join page says
       that the teacher can read the chat, also live
-- [ ] **T18 Move the four bots over** (all settings, instructions, images) and use
+- [x] **T18 Move the four bots over** (all settings, instructions, images) and use
       them as test cases for T7. Old transcripts are not moved
 - [ ] **T19 Operation**: single program, health check, backup command, and
       [deployment.md](deployment.md) kept correct. Installation itself is not part

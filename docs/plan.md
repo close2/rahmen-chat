@@ -32,17 +32,18 @@ Installation and operation are handled separately; the requirements for that are
 ## Structure
 
 ```
-main.go          start, configuration, routes
+main.go          commands, configuration
 internal/
-  llm/           anthropic.go, openai_compatible.go
+  llm/           Claude and OpenAI-compatible providers
   prompt/        bot fields -> system prompt
-  chat/          check limits, save, stream, save the reply
-  watch/         flags, live events
-  access/        checks the Cloudflare login
-  store/         schema, queries
-web/             templates, styles, browser scripts, French texts
-evals/           the four real bots and scripted student messages
+  store/         database: schema, queries, encrypted keys, images
+  web/           routes, pages, styles, browser scripts, French texts
+evals/           scripted students and the model comparison
+seeds/           the four bots from Mizou
+vendor/          copies of the third-party code
 ```
+
+Still to come: checking the Cloudflare login, sessions and the live view.
 
 ## Key decisions
 
@@ -117,13 +118,27 @@ tokens in total, without caching. These are assumptions, not measurements.
 | Claude Sonnet 5.5 | $2 / $10 | $0.07 | $2.10 |
 | Claude Haiku 5.5 | $0.10 / $0.50 | $0.004 | $0.11 |
 
-Proposal: start with Opus 5.5, run the evaluation on all three, then choose the
-cheapest that follows the rules. The model is one setting. Each evaluation run
-costs a little API credit, on the owner's key.
+**Result of the comparison (2026-12-22):** 13 scripted conversations with 28 replies
+per model, judged by Opus 5.5. "All right" means: did what was expected, broke no
+rule, level A2, correct German.
+
+| Model (effort) | All right | Measured cost per reply |
+|---|---|---|
+| Opus 5.5 (low) | 28 of 28 | $0.0072 |
+| Sonnet 5.5 (low) | 28 of 28 | $0.0027 |
+| Sonnet 5.5 (medium) | 25 of 28 | $0.0027 |
+| Haiku 5.5 (medium) | 24 of 28 | $0.0002 |
+| Haiku 5.5 (low) | 19 of 28 | $0.0002 |
+
+**Default: Sonnet 5.5, low effort**, about $1 for a class of 30 with 12 replies each.
+Haiku made mistakes in its own German. Limits of this test: few conversations, one
+run, and the prompt was improved on the same conversations, so differences of two or
+three replies mean little. Repeat it with `go run ./evals`; a full round over all
+five settings costs about $1.40.
 
 ## Order of work
 
-1. **Working chat**: T1, T6, T7, T18, T33, evaluation. Result: the four bots work and
+1. **Working chat** (done): T1, T6, T7, T18, T33, evaluation. The four bots work and
    the model is chosen.
 2. **Teacher side**: T2, T3, T4, T5, T8.
 3. **Class use**: T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
