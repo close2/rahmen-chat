@@ -35,5 +35,7 @@ and choose "Add to home screen".
 
 Copyright 2026 Christian Loitsch. Licensed under the [Apache License 2.0](LICENSE).
 
-Not covered: the example bots in `seeds/`, whose texts and images come from a teacher's
-Mizou account, and the libraries in `vendor/`, which have their own licences.
+The libraries in `vendor/` have their own licences. The pictures of the example bots
+were drawn for this project, except the
+[self-portrait by Albrecht Dürer](https://commons.wikimedia.org/wiki/File:D%C3%BCrer,_Albrecht_-_Self-Portrait_(Madrid)_-_1498.jpg)
+from 1498, which is in the public domain.

@@ -49,7 +49,9 @@ configured here; each teacher enters their own in the app.
 An empty installation has no bots. The four example bots can be added once, for a
 teacher's login address, with `rahmen-chat import-bots seeds/bots.json <e-mail>`
 (same variables as the server, which may be running; the `seeds` folder is in the
-archive). A second run adds them again.
+archive). A second run adds them again. An update never changes or
+removes bots: they are in the database. Another set of bots can be imported the same
+way: a JSON file like `seeds/bots.json` with its pictures in a folder `images` beside it.
 
 ## Storage
 
