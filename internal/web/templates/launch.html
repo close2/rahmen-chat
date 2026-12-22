@@ -1,0 +1,26 @@
+{{define "main"}}
+{{$l := .Limits}}{{with .Session}}
+<div class="narrow">
+<h1>{{t "launch.title"}}</h1>
+<p class="muted">{{t "launch.intro"}}</p>
+{{if $.Problem}}<p class="notice bad" role="alert">{{t $.Problem}}</p>{{end}}
+<form method="post" action="/bots/{{.BotID}}/launch" class="fields">
+  <label>{{t "launch.name"}} <input name="name" value="{{.Name}}" maxlength="{{$.MaxName}}" required>
+    <small>{{t "launch.name_hint"}}</small></label>
+  <label>{{t "editor.level"}} <input name="level" value="{{.Bot.Level}}" maxlength="{{$l.level}}" list="levels"></label>
+  <datalist id="levels">{{range $.Levels}}<option>{{.}}</option>{{end}}</datalist>
+  <label>{{t "editor.rules"}}
+    <textarea name="rules" rows="8" maxlength="{{$l.rules}}">
+{{.Bot.Rules}}</textarea></label>
+  <label>{{t "editor.description"}}
+    <textarea name="description" rows="3" maxlength="{{$l.description}}">
+{{.Bot.Description}}</textarea></label>
+  <label>{{t "editor.welcome"}}
+    <textarea name="welcome" rows="2" maxlength="{{$l.welcome}}">
+{{.Bot.Welcome}}</textarea></label>
+  <label class="check"><span><input type="checkbox" name="questions" value="1"{{if .Questions}} checked{{end}}> {{t "launch.questions"}}</span>
+    <small>{{t "launch.questions_hint"}}</small></label>
+  <div class="actions"><button>{{t "launch.start"}}</button><a href="/">{{t "launch.cancel"}}</a></div>
+</form>
+</div>
+{{end}}{{end}}

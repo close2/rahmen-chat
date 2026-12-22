@@ -1,0 +1,27 @@
+{{define "head"}}<script src="/static/confirm.js" defer></script><script src="/static/chat.js" defer></script><script src="/static/student.js" defer></script>{{end}}
+{{define "main"}}{{$path := print "/s/" .Session.Token}}
+<div class="talk">
+<aside class="card">
+  <h1>{{.Session.Bot.Title}}</h1>
+  {{if .Session.Bot.Description}}<p>{{.Session.Bot.Description}}</p>{{end}}
+</aside>
+<div class="card chat" id="chat" data-url="{{$path}}/message" data-failed="{{t "chat.failed"}}" data-you="{{.Student.Name}}">
+  <div class="chathead">
+    <form method="post" action="{{$path}}/leave"><b>{{.Student.Name}}</b> <button class="link">{{t "student.not_you"}}</button></form>
+    <form method="post" action="{{$path}}/end" data-confirm="{{t "student.end_confirm"}}"><button class="quiet">{{t "student.end"}}</button></form>
+  </div>
+  <div id="log" role="log" aria-live="polite"></div>
+  <p id="problem" class="notice bad" hidden><span></span> <button id="retry" class="quiet">{{t "chat.retry"}}</button></p>
+  {{if .Session.Questions}}
+  <details class="ask" id="ask"><summary>{{t "student.ask"}}</summary>
+    <form action="{{$path}}/question"><input name="text" maxlength="{{.MaxQuestion}}" autocomplete="off" placeholder="{{t "student.ask_text"}}" aria-label="{{t "student.ask_text"}}"><button>{{t "student.ask_send"}}</button></form>
+    <p role="status" data-sent="{{t "student.ask_sent"}}" data-failed="{{t "chat.failed"}}"></p></details>
+  {{end}}
+  <form id="form">
+    <textarea id="input" rows="1" maxlength="{{.MaxMessage}}" placeholder="{{t "chat.placeholder"}}" aria-label="{{t "chat.placeholder"}}" autocomplete="off" lang="{{.Session.Bot.Language}}"></textarea>
+    <button id="send">{{t "chat.send"}}</button>
+  </form>
+</div>
+</div>
+<script type="application/json" id="data">{{.Data}}</script>
+{{end}}

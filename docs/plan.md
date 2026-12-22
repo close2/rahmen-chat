@@ -35,6 +35,7 @@ Installation and operation are handled separately; the requirements for that are
 main.go          commands, configuration
 internal/
   access/        checks the Cloudflare login
+  check/         has a small model look at each student message
   llm/           Claude and OpenAI-compatible providers
   prompt/        bot fields -> system prompt
   store/         database: schema, queries, encrypted keys, images
@@ -43,8 +44,6 @@ evals/           scripted students and the model comparison
 seeds/           the four bots from Mizou
 vendor/          copies of the third-party code
 ```
-
-Still to come: sessions and the live view.
 
 ## Key decisions
 
@@ -69,7 +68,7 @@ editing a bot never alters a class in progress.
 
 **Data model.** `teacher`, `bot`, `session` (bot copy, link token, open or closed),
 `participant` (name, secret cookie, started, last active, ended), `message` (student or AI, text, model, tokens),
-`event` (flag, question, left or returned to the page; reason, resolved).
+`event` (flag, question or absence, with start and end).
 
 **Rule following is tested.** The four existing bots become a small evaluation:
 scripted students make mistakes, ask for a full translation, go off topic or reply
@@ -86,8 +85,10 @@ heartbeat so that the tunnel does not close it, and reloads the state on reconne
 **Flags.** Each student message is checked by a separate call to a small, cheap model
 (Haiku 5.5 for Claude keys, otherwise a second model setting), in parallel, so the chat is not slowed down. A worrying or insulting
 message is flagged at once, nonsense or off-topic from the second time in a row. If
-the check fails, the chat continues. Estimate: about $0.04 per class of 30. The
-evaluation includes weak but serious German, which must not be flagged.
+the check fails, the chat continues. `evals/checks.json` tests it, mostly with weak but
+serious German, which must not be flagged. Haiku 5.5 judged 224 of 230 messages as
+expected; the 5 false alarms were all one sentence about cyberbullying, and it missed
+one insult. The cases are short and made up.
 
 **Left the page.** The browser reports when the chat goes to the background and
 when it returns. The live view shows a marker, the transcript a line such as "left
@@ -96,7 +97,8 @@ the page for 2 min". Very short absences are ignored. Limits: it cannot tell why
 window beside the chat or a second device. It is a hint, not proof.
 
 **Shared school network.** A whole class can appear under one internet address, so
-limits apply per student, not per address.
+limits apply per student and session, not per address: 12 messages a minute and 100 in
+total per student, 150 students and 1500 messages a day per session.
 
 **Privacy.** The students are minors. Names stay in our database and are not added
 to LLM requests, though a student may still type one in the chat. The join page asks
@@ -132,7 +134,7 @@ replies per model).
 | Haiku 5.5 (medium), earlier prompt | 80 of 102 | 11 | $0.0002 | 1.7 s |
 
 For a class of 30 with 12 replies each: Opus about $2.20, Sonnet (low) about $1.00.
-The current default is Sonnet 5.5 with low effort. An earlier, smaller test showed
+The default is Opus 5.5 with low effort. An earlier, smaller test showed
 Sonnet and Opus level; this larger one does not. Limits: a model is the judge, and the
 prompt was refined once after seeing these conversations.
 
@@ -142,9 +144,8 @@ Repeat with `go run ./evals -scenarios evals/heldout.json -runs 2 -budget 3`.
 
 1. **Working chat** (done): T1, T6, T7, T18, T33, evaluation. The four bots work and
    the model is chosen.
-2. **Teacher side** (done): T2, T3, T4, T5, T8. The session and student counts of T5
-   follow with the sessions in step 3.
-3. **Class use**: T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
+2. **Teacher side** (done): T2, T3, T4, T5, T8.
+3. **Class use** (done): T9 to T13, T16, T17, then T25 to T27 and T32. Result: usable with a real
    class.
 4. **Finish**: T14, T15, T19, T29, then a load test with 30 simultaneous students.
 5. **P1** items by priority.

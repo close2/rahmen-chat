@@ -1,0 +1,59 @@
+{{define "head"}}<script src="/static/confirm.js" defer></script><script src="/static/session.js" defer></script>{{end}}
+{{define "main"}}
+{{$s := .Session}}
+<div class="pagehead">
+  <h1>{{$s.Name}} {{if $s.Open}}<span class="badge good">{{t "session.is_open"}}</span>{{else}}<span class="badge">{{t "session.is_closed"}}</span>{{end}}</h1>
+  {{if $s.Open}}<form method="post" action="/sessions/{{$s.ID}}/close" data-confirm="{{t "session.close_confirm"}}"><button class="quiet">{{t "session.close"}}</button></form>
+  {{else}}<form method="post" action="/sessions/{{$s.ID}}/open"><button>{{t "session.open"}}</button></form>{{end}}
+</div>
+<p id="offline" class="notice bad" hidden>{{t "session.offline"}}</p>
+<div id="trouble">{{if $s.Problem}}<p class="notice bad">{{t "session.problem"}} {{t (print "llm." $s.Problem)}}</p>{{end}}</div>
+<div class="card invite">
+  <a href="/sessions/{{$s.ID}}/qr.svg" target="_blank" title="{{t "session.qr_large"}}"><img src="/sessions/{{$s.ID}}/qr.svg" alt="{{t "session.qr"}}"></a>
+  <div>
+    <label for="link"><b>{{t "session.link"}}</b></label>
+    <div class="actions"><input id="link" value="{{.Link}}" readonly><button type="button" id="copy" class="quiet" data-done="{{t "session.copied"}}">{{t "session.copy"}}</button></div>
+    <div class="manage">
+      <details><summary>{{t "session.rename"}}</summary>
+        <form method="post" action="/sessions/{{$s.ID}}/rename"><input name="name" value="{{$s.Name}}" maxlength="{{.MaxName}}" required aria-label="{{t "launch.name"}}"><button>{{t "editor.save"}}</button></form></details>
+      <form method="post" action="/sessions/{{$s.ID}}/duplicate"><button class="link">{{t "bots.duplicate"}}</button></form>
+      <form method="post" action="/sessions/{{$s.ID}}/delete" data-confirm="{{t "session.delete_confirm"}}"><button class="link danger">{{t "bots.delete"}}</button></form>
+    </div>
+  </div>
+</div>
+<div class="session" id="live" data-changes="/sessions/{{$s.ID}}/changes">
+<section class="card" id="students">
+  <h2>{{t "bots.students"}} {{len .Students}}</h2>
+  {{if .Students}}
+  <ul class="rows">
+    {{range .Students}}
+    <li><a id="student{{.ID}}" href="?student={{.ID}}#chat"{{if $.Student}}{{if eq .ID $.Student.ID}} aria-current="true"{{end}}{{end}}><b>{{.Name}}</b>
+      {{range .Attention}}<span class="badge alert">{{t (print "event." .)}}</span> {{end}}
+      {{if .Ended}}<span class="badge good">{{t "session.ended"}}</span>{{else if not .Away.IsZero}}<span class="badge warn">{{t "session.away"}} {{when .Away}}</span>{{end}}
+      <small>{{t "session.messages"}} {{.Messages}} · {{length .Started .LastActive}} · {{t "session.last"}} {{when .LastActive}}</small></a></li>
+    {{end}}
+  </ul>
+  {{else}}<p class="muted empty">{{t "session.no_students"}}</p>{{end}}
+</section>
+<section class="card chat" id="chat">
+  {{with .Student}}
+  <div class="chathead"><h2>{{.Name}}</h2>
+    <form method="post" action="/sessions/{{$s.ID}}/students/{{.ID}}/delete" data-confirm="{{t "session.delete_student_confirm"}} « {{.Name}} »"><button class="link danger">{{t "session.delete_student"}}</button></form></div>
+  <p class="muted note">{{t "session.started"}} {{when .Started}}</p>
+  <div id="log">
+    {{if $s.Bot.Welcome}}<article class="ai"><div><b>{{$s.Bot.AIName}}</b><p>{{$s.Bot.Welcome}}</p></div></article>{{end}}
+    {{range $.Transcript}}
+    {{with .Message}}<article class="{{if eq .Role "user"}}student{{else}}ai{{end}}"><div><b>{{if eq .Role "user"}}{{$.Student.Name}}{{else}}{{$s.Bot.AIName}}{{end}}</b> <time>{{clock .Created}}</time><p>{{.Text}}</p></div></article>{{end}}
+    {{range .Flags}}{{template "event" (args $s.ID $.Student.ID .)}}{{end}}
+    {{with .Event}}{{template "event" (args $s.ID $.Student.ID .)}}{{end}}
+    {{end}}
+  </div>
+  {{else}}<p class="muted empty">{{t "session.choose"}}</p>{{end}}
+</section>
+</div>
+{{end}}
+{{define "event"}}{{$e := .Event}}
+{{if eq $e.Kind "away"}}<div class="mark">{{t "event.away"}} {{if $e.Done.IsZero}}{{t "session.since"}} {{when $e.Created}}{{else}}{{t "event.away_for"}} {{length $e.Created $e.Done}} ({{clock $e.Created}}){{end}}</div>
+{{else}}<div class="mark{{if $e.Done.IsZero}} open{{end}}"><b>{{t (print "event." $e.Kind)}}</b> <span>{{$e.Text}}</span> <span>{{clock $e.Created}}</span>
+  {{if $e.Done.IsZero}}<form method="post" action="/sessions/{{.Session}}/events/{{$e.ID}}/done"><input type="hidden" name="student" value="{{.Student}}"><button class="link">{{t "event.done"}}</button></form>{{else}}<span>✓</span>{{end}}</div>{{end}}
+{{end}}

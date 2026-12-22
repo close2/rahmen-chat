@@ -11,7 +11,7 @@ function settings() {
 }
 
 const preview = startChat({
-  extra: () => ({ bot: settings() }),
+  body: (messages) => ({ bot: settings(), messages }),
   character: () => ({ name: field("ai_name"), avatar: document.getElementById("avatar").src, welcome: field("welcome") }),
 });
 

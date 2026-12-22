@@ -1,9 +1,10 @@
 "use strict";
-// The chat window. startChat takes two functions:
-//   extra()      fields to send along with the messages
-//   character()  {name, avatar, welcome} of the AI
+// The chat window. startChat takes:
+//   body(messages)  what to send to get a reply to the last message
+//   character()     {name, avatar, welcome} of the AI
+//   initial         messages of a conversation to continue
 
-function startChat({ extra, character }) {
+function startChat({ body, character, initial = [] }) {
   const chat = document.getElementById("chat");
   const log = document.getElementById("log");
   const form = document.getElementById("form");
@@ -66,7 +67,7 @@ function startChat({ extra, character }) {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...extra(), messages }),
+        body: JSON.stringify(body(messages)),
         signal: control.signal,
       });
       if (response.ok) {
@@ -74,6 +75,9 @@ function startChat({ extra, character }) {
           if (event === "text") {
             article.classList.remove("waiting");
             p.textContent += data;
+            log.scrollTop = log.scrollHeight;
+          } else if (event === "replace") {
+            p.textContent = data;
             log.scrollTop = log.scrollHeight;
           } else {
             error = event === "error" ? data : "";
@@ -142,5 +146,10 @@ function startChat({ extra, character }) {
   });
 
   reset();
+  for (const m of initial) {
+    messages.push(m);
+    bubble(m.role === "user" ? "student" : "ai", m.text);
+  }
+  if (messages.length % 2) answer(); // the page was left before the reply came
   return { reset, isEmpty: () => messages.length === 0 };
 }

@@ -18,9 +18,11 @@
   <li>
     <a href="/bots/{{.ID}}/edit">
       {{if .Thumbnail}}<img src="/images/{{.Thumbnail}}" alt="">{{else}}<span class="noimage"></span>{{end}}
-      <div><h2>{{.Title}}</h2><p class="muted">{{.Level}}{{if and .Level .Subject}} · {{end}}{{.Subject}}</p><p>{{.Description}}</p></div>
+      <div><h2>{{.Title}}</h2><p class="muted">{{.Level}}{{if and .Level .Subject}} · {{end}}{{.Subject}}</p><p>{{.Description}}</p>
+        {{with index $.Counts .ID}}{{if .Sessions}}<p class="muted">{{t "bots.sessions"}} {{.Sessions}} · {{t "bots.students"}} {{.Students}}</p>{{end}}{{end}}</div>
     </a>
     <div class="botactions">
+      <a href="/bots/{{.ID}}/launch">{{t "bots.launch"}}</a>
       <form method="post" action="/bots/{{.ID}}/duplicate"><button class="link">{{t "bots.duplicate"}}</button></form>
       <form method="post" action="/bots/{{.ID}}/delete" data-confirm="{{t "bots.delete_confirm"}} « {{.Title}} »"><button class="link danger">{{t "bots.delete"}}</button></form>
     </div>
